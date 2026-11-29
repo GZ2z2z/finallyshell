@@ -225,20 +225,31 @@ func (a *App) sessionPanel(c *ui.Context) {
 		// A row asks to close its session, which closes once the list is
 		// built: closing it in the row would leave the rows after it to
 		// build with fewer sessions than the list was given.
+		// The same goes for "Close all", in the menu of the list's blank
+		// area: a row has its own menu, so a right click on one never
+		// shows this one.
 		var closing *Session
+		closeAll := false
 		from := a.active
 		ui.List(c, &a.sessList, len(a.sessions), func(i int) {
 			if a.sessionRow(c, a.sessions[i], i == a.active) {
 				closing = a.sessions[i]
 			}
-		}).Grow(1).Padding(0, 4, 4, 4).Children(func() {
+		}).Grow(1).Padding(0, 4, 4, 4).ContextMenu(func(m *ui.Menu) {
+			if m.Item(locales.CloseAllSessions()).Danger().Disabled(len(a.sessions) == 0).Chosen() {
+				closeAll = true
+			}
+		}).Children(func() {
 			if len(a.sessions) == 0 {
 				widgets.Muted(c, locales.NoSessions()).Padding(8, 10)
 			}
 		})
 		a.leavePanelRow(from) // the keys move over a panel row
 		a.renameKey(c)
-		if closing != nil {
+		switch {
+		case closeAll:
+			a.requestCloseAllSessions()
+		case closing != nil:
 			a.requestCloseSession(closing)
 		}
 	})

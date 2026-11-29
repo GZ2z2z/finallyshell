@@ -132,6 +132,12 @@ connecting, red for failed. The list scrolls, and sessions can be
 reordered by dragging. The context menu of a session has Reconnect,
 Duplicate session, Disconnect, Rename and Close.
 
+To close everything at once, right-click the blank area of the session
+list and choose "Close all": it closes every session, local terminal and
+new tab, and the app stays open. With **Confirm before closing SSH
+sessions** on it asks once if an SSH session is connected or connecting.
+A list full of sessions has no blank area, and so no such menu.
+
 A session tab can have a name of its own for this run, to tell apart
 several tabs open to the same server. "Rename" in its context menu, or F2
 while the session list has the keyboard focus, turns the tab's name into

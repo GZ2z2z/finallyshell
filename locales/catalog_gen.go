@@ -672,6 +672,36 @@ func (msgs Messages) CloseSession() string {
 	return Catalog.Format(msgs.locale, "closeSession", nil)
 }
 
+// CloseAllSessions says "Close all"
+// in the language the app shows.
+func CloseAllSessions() string { return In(i18n.Locale()).CloseAllSessions() }
+
+// CloseAllSessions says "Close all"
+// in the language of msgs.
+func (msgs Messages) CloseAllSessions() string {
+	return Catalog.Format(msgs.locale, "closeAllSessions", nil)
+}
+
+// ConfirmCloseAllSessionsTitle says "Close all sessions?"
+// in the language the app shows.
+func ConfirmCloseAllSessionsTitle() string { return In(i18n.Locale()).ConfirmCloseAllSessionsTitle() }
+
+// ConfirmCloseAllSessionsTitle says "Close all sessions?"
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseAllSessionsTitle() string {
+	return Catalog.Format(msgs.locale, "confirmCloseAllSessionsTitle", nil)
+}
+
+// ConfirmCloseAllSessionsNote says "This will end every session and cancel any active file transfers."
+// in the language the app shows.
+func ConfirmCloseAllSessionsNote() string { return In(i18n.Locale()).ConfirmCloseAllSessionsNote() }
+
+// ConfirmCloseAllSessionsNote says "This will end every session and cancel any active file transfers."
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseAllSessionsNote() string {
+	return Catalog.Format(msgs.locale, "confirmCloseAllSessionsNote", nil)
+}
+
 // StatusConnecting says "Connecting…"
 // in the language the app shows.
 func StatusConnecting() string { return In(i18n.Locale()).StatusConnecting() }
