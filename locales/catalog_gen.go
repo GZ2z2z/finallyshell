@@ -8946,6 +8946,16 @@ func (msgs Messages) QuickLines(count int) string {
 	return Catalog.Format(msgs.locale, "quickLines", map[string]any{"count": count})
 }
 
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language the app shows.
+func QuickTooltipMore() string { return In(i18n.Locale()).QuickTooltipMore() }
+
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language of msgs.
+func (msgs Messages) QuickTooltipMore() string {
+	return Catalog.Format(msgs.locale, "quickTooltipMore", nil)
+}
+
 // QuickSend says "Send"
 // in the language the app shows.
 func QuickSend() string { return In(i18n.Locale()).QuickSend() }

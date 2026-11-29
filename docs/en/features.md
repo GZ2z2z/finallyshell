@@ -1954,9 +1954,18 @@ and kept in `quickcommands.json` (see
   after asking; its commands are kept, in no group, under "All".
 - The commands of the group chosen are buttons on the right, in rows
   that wrap. A button shows the command's name and, in gray, the command
-  when it is one line, or how many lines it has; its tooltip is the
-  whole command. The search box above them filters by name and by
-  command, ignoring case.
+  when it is one line, or how many lines it has ("3 lines"); a command
+  without a name shows its first line that is not blank. A button is at
+  most 420 wide, and never wider than the panel. The name has the room
+  first: the gray command is cut to what the name leaves, ending in "…",
+  and is left out when fewer than three characters of it would fit; the
+  count of lines is left out when the name does not fit beside it; the
+  name itself is cut only when it does not fit the button alone. The
+  tooltip is the name and, below it, the whole command; a script too
+  long for the window is cut to the lines that fit, with a last line
+  telling that Edit… in the button's context menu shows all of it. The
+  search box above the buttons filters by name and by command, ignoring
+  case.
 - A click sends the command to the session, through the same path as
   the command bar's Enter: in the session's encoding, the file panel
   following the shell's folder as it does after Enter, and each line that
@@ -2489,9 +2498,10 @@ Notes:
   pane can split. The Shortcuts page accepts these Alt keys for the
   panes' actions, with a warning, and any of them can be changed there.
 - Letters with only Ctrl (Ctrl+A to Ctrl+Z and so on) all belong to the
-  shell and are not used as shortcuts on Windows and Linux. In MyGo's
-  legacy keyboard mode, Ctrl+[, Ctrl+I and Ctrl+M send nothing; that is an
-  upstream issue (#21), and the app does not work around it.
+  shell and are not used as shortcuts on Windows and Linux. Ctrl+[, Ctrl+I
+  and Ctrl+M send Esc, Tab and Enter (0x1b, 0x09, 0x0d) in the legacy
+  keyboard mode that shells use; a program that turns on the Kitty
+  keyboard protocol gets them as their own keys.
 
 ## Layout and split dividers
 
