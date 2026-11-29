@@ -2476,9 +2476,10 @@ Notes:
   pane can split. The Shortcuts page accepts these Alt keys for the
   panes' actions, with a warning, and any of them can be changed there.
 - Letters with only Ctrl (Ctrl+A to Ctrl+Z and so on) all belong to the
-  shell and are not used as shortcuts on Windows and Linux. In MyGo's
-  legacy keyboard mode, Ctrl+[, Ctrl+I and Ctrl+M send nothing; that is an
-  upstream issue (#21), and the app does not work around it.
+  shell and are not used as shortcuts on Windows and Linux. Ctrl+[, Ctrl+I
+  and Ctrl+M send Esc, Tab and Enter (0x1b, 0x09, 0x0d) in the legacy
+  keyboard mode that shells use; a program that turns on the Kitty
+  keyboard protocol gets them as their own keys.
 
 ## Layout and split dividers
 

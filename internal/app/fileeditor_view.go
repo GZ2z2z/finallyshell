@@ -373,6 +373,7 @@ func (a *App) editorStatusBar(c *ui.Context, t *editTab) {
 				label := strings.NewReplacer("\r", "CR", "\n", "LF").Replace(e)
 				if m.Item(label).Checked(t.code.Buffer.LineEnding() == e).Chosen() {
 					t.code.Buffer.SetLineEnding(e)
+					t.modKnown = false // Modified compares endings, and the version stays
 					a.fe.refocus = true
 				}
 			}

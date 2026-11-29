@@ -982,7 +982,7 @@ macOS 上这一页还有“将 Option 用作 Alt（Meta）键”（默认关，�
 - 切换会话/连接用 E，和 VS Code 打开侧栏文件树的“资源管理器”一样；没有终端绑定 Ctrl+Shift+E。macOS 上也加 Shift，因为 Cmd+E 在 Mac 应用里是“用所选内容查找”。Linux 上旧版 IBus 用 Ctrl+Shift+E 输入表情，会先于本程序拿走这个键；按了没反应的话，在“快捷键”页换一个键，或在 IBus 的首选项里改掉。
 - 显示或隐藏底部面板用 J，和 VS Code 一样。只按 Ctrl+J 在 shell 里是换行，所以 Windows 和 Linux 上也加 Shift。全屏时和在单独标签中打开的面板上，这个键不起作用。
 - 分屏的快捷键在 macOS 上和 Ghostty 一样，在 Windows 和 Linux 上和 Windows Terminal 一样（Alt+Shift+= 就是它在美式键盘上的 Alt+Shift+Plus）。Windows Terminal 没有放大的快捷键；Ctrl+Shift+X 是 Terminator 的，也不是哪个终端或文本框的键（Ctrl+Shift+Z 在文本框里是重做）。Alt+方向键也是一些 shell 和编辑器会读的键（fish 和一些 readline 配置里 Alt+← 按词移动），Alt+Shift+- 是 bash 的 Alt+_（插入上一条命令的最后一个参数，和 Alt+. 一样）：移动焦点和放大的键只在显示的会话分了屏时才占用，只有一个分屏的会话照常收到它们；分屏的键只在能分屏时占用。“快捷键”页允许分屏的操作用这些 Alt 键，会给出提示，都可以在那里改。
-- 只带 Ctrl 的字母键（Ctrl+A……Ctrl+Z 等）都是 shell 的，在 Windows 和 Linux 上不当快捷键用。MyGo 的 legacy 键盘模式下 Ctrl+[、Ctrl+I、Ctrl+M 什么也不发送，是上游的问题（#21），这里没有绕开。
+- 只带 Ctrl 的字母键（Ctrl+A……Ctrl+Z 等）都是 shell 的，在 Windows 和 Linux 上不当快捷键用。在 shell 使用的 legacy 键盘模式下，Ctrl+[、Ctrl+I、Ctrl+M 发送 Esc、Tab 和 Enter（0x1b、0x09、0x0d）；程序打开 Kitty 键盘协议后，它们作为独立的按键发送。
 
 ## 布局和分隔条
 
