@@ -43,15 +43,39 @@ func (a *App) closeSessionGroup(keep *Session) {
 		return
 	}
 	owner := sessionOwner(keep)
+	targets := make([]*Session, 0, len(a.sessions))
+	for _, s := range a.sessions {
+		if keep == nil || sessionOwner(s) != owner {
+			targets = append(targets, s)
+		}
+	}
+	if slices.ContainsFunc(targets, a.needsCloseSessionConfirmation) {
+		message, ok := locales.ConfirmCloseAllSessionsTitle(), locales.CloseAllSessions()
+		if keep != nil {
+			message, ok = locales.ConfirmCloseOtherSessionsTitle(), locales.CloseOtherSessions()
+		}
+		a.confirmSessionClose(Confirmation{
+			Title:   locales.AppTitle(),
+			Message: message,
+			Detail:  locales.ConfirmCloseSessionGroupNote(),
+			OK:      ok,
+			Cancel:  locales.Cancel(),
+		}, func() { a.closeSessionRows(keep, targets) })
+		return
+	}
+	a.closeSessionRows(keep, targets)
+}
+
+func (a *App) closeSessionRows(keep *Session, targets []*Session) {
+	if keep != nil && !slices.Contains(a.sessions, keep) {
+		return
+	}
 	// Give the existing close path a chance to cancel rowless pending launches.
 	// A nil session has no row to remove (for example, a new UAC terminal).
 	a.closeSession(nil)
-	// Closing an owner also removes its panel. Iterate a snapshot, not the slice
-	// being shortened, and let closeSession handle transfers and disconnection.
-	for _, s := range slices.Clone(a.sessions) {
-		if keep == nil || sessionOwner(s) != owner {
-			a.closeSession(s)
-		}
+	// Closing an owner also removes its panel. closeSession skips removed rows.
+	for _, s := range targets {
+		a.closeSession(s)
 	}
 	if keep != nil {
 		a.active = slices.Index(a.sessions, keep)

@@ -15,6 +15,41 @@ type Confirmation struct {
 	OK, Cancel string
 }
 
+func (a *App) needsCloseSessionConfirmation(s *Session) bool {
+	return a.settings.ConfirmCloseSession && s.Host != nil && !s.isLocal() &&
+		(s.status == statusConnected || s.status == statusConnecting)
+}
+
+func (a *App) requestCloseSession(s *Session) {
+	if !a.needsCloseSessionConfirmation(s) {
+		a.closeSession(s)
+		return
+	}
+	a.confirmSessionClose(Confirmation{
+		Title:   locales.AppTitle(),
+		Message: locales.ConfirmCloseSessionTitle(s.label()),
+		Detail:  locales.ConfirmCloseSessionNote(),
+		OK:      locales.CloseSession(),
+		Cancel:  locales.Cancel(),
+	}, func() { a.closeSession(s) })
+}
+
+func (a *App) confirmSessionClose(q Confirmation, closeSessions func()) {
+	if a.askingCloseSession {
+		return
+	}
+	a.askingCloseSession = true
+	go func() {
+		yes := a.plat.Confirm(q)
+		a.post(func() {
+			a.askingCloseSession = false
+			if yes {
+				closeSessions()
+			}
+		})
+	}()
+}
+
 // The main window's close button and quitting, as the General options say:
 //
 //	                    close button                 Quit (tray menu, Cmd+Q, ...)

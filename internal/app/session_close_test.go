@@ -76,8 +76,63 @@ func TestSessionGroupCloseAllRowAndBlank(t *testing.T) {
 	}
 }
 
+func TestSessionGroupConfirmCloseSSH(t *testing.T) {
+	for _, closeAll := range []bool{true, false} {
+		t.Run(fmt.Sprint(closeAll), func(t *testing.T) {
+			a, p := testApp(t)
+			first := coloredSession(t, a, "alpha", 0)
+			keep := coloredSession(t, a, "bravo", 1)
+			connecting := demoSession(a, "charlie", "charlie.example")
+			connecting.status = statusConnecting
+			var canceled int
+			connecting.cancel = func() { canceled++ }
+			a.NewTab()
+			a.active = 0
+			a.settings.ConfirmCloseSession = true
+			tt := ui.NewTester(a.View, 1280, 820)
+			p.tt = tt
+			tt.Frame()
+
+			label, message := locales.CloseOtherSessions(), locales.ConfirmCloseOtherSessionsTitle()
+			openMenu := func() { tt.RightClickAt(rowCenter(t, tt, keep.label())) }
+			if closeAll {
+				label, message = locales.CloseAllSessions(), locales.ConfirmCloseAllSessionsTitle()
+				openMenu = func() { tt.RightClickAt(100, 790) }
+			}
+			openMenu()
+			chooseSessionGroup(t, tt, label)
+			p.until(t, "the canceled group close", func() bool { return !a.askingCloseSession })
+			if questions := p.questions(); len(questions) != 1 || questions[0].Message != message || questions[0].OK != label {
+				t.Fatalf("questions %+v", questions)
+			}
+			if len(a.sessions) != 4 || a.current() != first || first.term() == nil || canceled != 0 {
+				t.Fatalf("cancel changed sessions %q, selection %d, canceled %d", rowNames(a), a.active, canceled)
+			}
+
+			p.answer = true
+			openMenu()
+			chooseSessionGroup(t, tt, label)
+			// A tab opened while the question is pending is outside the batch.
+			a.NewTab()
+			newTab := a.sessions[len(a.sessions)-1]
+			p.until(t, "the confirmed group close", func() bool { return !a.askingCloseSession })
+			want := []*Session{newTab}
+			if !closeAll {
+				want = []*Session{keep, newTab}
+			}
+			if !slices.Equal(a.sessions, want) || len(p.questions()) != 2 || first.term() != nil || canceled != 1 {
+				t.Fatalf("confirm left sessions %q, canceled %d, questions %+v", rowNames(a), canceled, p.questions())
+			}
+			if !closeAll && (a.current() != keep || keep.term() == nil) {
+				t.Fatal("close others did not retain the target session")
+			}
+		})
+	}
+}
+
 func TestSessionGroupEmptyAndSingleDisabled(t *testing.T) {
 	a, p := testApp(t)
+	a.settings.ConfirmCloseSession = true
 	tt := ui.NewTester(a.View, 1280, 820)
 	p.tt = tt
 	tt.Frame()
@@ -99,8 +154,8 @@ func TestSessionGroupEmptyAndSingleDisabled(t *testing.T) {
 		t.Fatal("Close others enabled with one tab")
 	}
 	chooseSessionGroup(t, tt, locales.CloseAllSessions())
-	if len(a.sessions) != 0 {
-		t.Fatal("new tab left behind")
+	if len(a.sessions) != 0 || a.askingCloseSession || len(p.questions()) != 0 {
+		t.Fatal("closing a new tab should not require confirmation")
 	}
 }
 

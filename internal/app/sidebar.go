@@ -230,7 +230,7 @@ func (a *App) sessionPanel(c *ui.Context) {
 		ui.List(c, &a.sessList, len(a.sessions), func(i int) {
 			s := a.sessions[i]
 			if a.sessionRow(c, s, i == a.active, closeGroup) {
-				closing = func() { a.closeSession(s) }
+				closing = func() { a.requestCloseSession(s) }
 			}
 		}).Grow(1).Padding(0, 4, 4, 4).ContextMenu(func(m *ui.Menu) {
 			a.sessionGroupMenu(m, nil, closeGroup)
@@ -295,7 +295,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool, closeGroup func
 		}
 		if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
 			a.transfers.cancelSession(s)
-			s.disconnect()
+			s.stopConnection(true)
 			s.status, s.err = statusClosed, nil
 		}
 		m.Separator()
