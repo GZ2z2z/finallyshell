@@ -334,12 +334,11 @@ func main() {
 			}
 			a.CloseAll()
 		})
-		// The Dock icon (macOS) shows the window hidden in the tray.
-		mygo.App.OnActivate(func(hasVisibleWindows bool) {
-			if !hasVisibleWindows {
-				plat.showMain()
-			}
-		})
+		// The Dock icon (macOS) shows the window hidden in the tray, also
+		// while another window is visible: the file editor stays open
+		// with unsaved changes when the main window hides. showMain does
+		// nothing when the window is not in the tray.
+		mygo.App.OnActivate(func(bool) { plat.showMain() })
 		mygo.App.OnSecondInstance(func([]string, string) { plat.raise() })
 		mygo.App.OnLocaleChanged(func(string) {
 			plat.retitle()
