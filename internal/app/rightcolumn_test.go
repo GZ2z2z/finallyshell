@@ -235,17 +235,19 @@ func TestPanelHiddenOnRight(t *testing.T) {
 		t.Errorf("collapsed tab row at %v", y)
 	}
 
-	// A panel row ignores the side: its panel fills the main area.
+	// A maximized panel ignores the side: it fills the main area.
 	a.setPanelOnRight(true)
 	a.setBottomPanelHidden(false)
-	a.openPanelTab(web, tabNetwork)
+	a.bottomTab = tabNetwork
+	a.setPanelMaximized(web, true)
 	tt.Frame()
-	if r, ok := tt.Find(locales.BackToTerminal()); !ok || r.Y > 40 {
-		t.Errorf("the panel row's tab row at %+v, %v", r, ok)
+	if r, ok := tt.Find(locales.RestorePanel()); !ok || r.Y > 40 {
+		t.Errorf("the maximized panel's tab row at %+v, %v", r, ok)
 	}
 	if r, ok := tt.Find(locales.TabFiles()); !ok || r.X > a.sideWidth+60 {
-		t.Errorf("the panel row's Files tab at %+v, %v", r, ok)
+		t.Errorf("the maximized panel's Files tab at %+v, %v", r, ok)
 	}
+	a.setPanelMaximized(web, false)
 
 	// Full screen shows the terminal alone.
 	a.active = 0

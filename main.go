@@ -60,6 +60,12 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	// Centered over the parent, as dialogs are, rather than on the
 	// screen. A sheet (Modal on macOS) and Wayland place it themselves.
 	b := parent.Bounds()
+	// A top-level window is beside the main one, not above it: it has no
+	// parent, and can be minimized.
+	owner := parent
+	if spec.TopLevel {
+		owner = nil
+	}
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           spec.Title(),
 		Width:           spec.Width,
@@ -69,9 +75,9 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 		MinHeight:       spec.MinHeight,
 		X:               b.X + (b.Width-spec.Width)/2,
 		Y:               b.Y + (b.Height-spec.Height)/2,
-		Parent:          parent,
+		Parent:          owner,
 		Modal:           spec.Modal,
-		DisableMinimize: true,
+		DisableMinimize: !spec.TopLevel,
 		Content:         ui.View(view),
 	})
 	child := &childWindow{win: win, title: spec.Title}
