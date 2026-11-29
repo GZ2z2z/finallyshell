@@ -72,6 +72,14 @@ type Session struct {
 	// other row.
 	panelOf  *Session
 	panelTab int
+	// panelTitle is the title a panel row's window was last given, and
+	// panelScroll how far its tabs are scrolled sideways.
+	panelTitle  string
+	panelScroll ui.ScrollState
+
+	// panelMax shows the session's bottom panel in place of its terminal
+	// in the main window (paneltab.go): never saved.
+	panelMax bool
 }
 
 // errConnectionLost is a session whose shell ended.

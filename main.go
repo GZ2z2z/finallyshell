@@ -89,7 +89,7 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 		X:              bounds.X + (bounds.Width-spec.Width)/2,
 		Y:              bounds.Y + (bounds.Height-spec.Height)/2,
 	}
-	if !spec.Independent {
+	if !spec.Independent && !spec.TopLevel {
 		opts.Parent = parent
 		opts.Modal = spec.Modal
 		opts.DisableMinimize = true
@@ -263,8 +263,6 @@ func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
 func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
 
 func main() {
-	// Before the first window: MyGo reads MYGO_GPU when it makes one.
-	useMemoryRendering()
 	// One instance at a time: launching the app again brings the running
 	// one's window back, from the tray too (raise), and two instances never
 	// write hosts.json and settings.json over each other. This runs before

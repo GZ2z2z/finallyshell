@@ -46,6 +46,11 @@ type WindowSpec struct {
 	// OwnKeys leaves Escape and Cmd+W to the view, which closes the
 	// window itself, as the file editor closes a tab with Cmd+W.
 	OwnKeys bool
+	// TopLevel makes the window one of its own beside the main window,
+	// not a child of it: it does not stay above it and can be minimized,
+	// as a panel's window (paneltab.go). It has no Parent and is not
+	// Modal.
+	TopLevel bool
 	// CloseRequested, when set, is asked as the user closes the window
 	// with the system's close button: false keeps it open, as when the
 	// window asks first. Closing it from the app does not ask.

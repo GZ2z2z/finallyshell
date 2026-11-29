@@ -38,7 +38,7 @@ var connectionProbeTimeout = 10 * time.Second
 // canSplit tells whether s's focused pane can split: a session whose
 // shell runs.
 func canSplit(s *Session) bool {
-	return s != nil && !s.isNewTab() && !s.isPanelTab() && s.status == statusConnected && s.term() != nil
+	return s != nil && !s.isNewTab() && s.status == statusConnected && s.term() != nil
 }
 
 // splitPane opens a new pane beside s's focused pane, as dir says, and
@@ -235,7 +235,7 @@ func (a *App) closeCurrent() {
 	s := a.current()
 	switch {
 	case s == nil:
-	case s.split() && !s.isPanelTab():
+	case s.split() && a.terminalShown():
 		a.closePane(s, s.pane())
 	default:
 		a.requestCloseSession(s)
