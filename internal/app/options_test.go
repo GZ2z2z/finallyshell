@@ -56,7 +56,7 @@ func TestOptionsPages(t *testing.T) {
 			t.Errorf("no entry %q; texts %q", pg.title(), tt.Texts())
 		}
 	}
-	for _, s := range []string{locales.OptionAutoSelectTab(), locales.OptionMinimizeToTray(), locales.OptionConfirmClose(), locales.OptionKeepFileEditorInFront(), locales.FollowSystem()} {
+	for _, s := range []string{locales.OptionAutoSelectTab(), locales.OptionMinimizeToTray(), locales.OptionConfirmClose(), locales.OptionConfirmCloseSession(), locales.OptionKeepFileEditorInFront(), locales.FollowSystem()} {
 		if !tt.HasText(s) {
 			t.Errorf("the General page has no %q", s)
 		}
@@ -97,7 +97,7 @@ func TestOptionsPages(t *testing.T) {
 	if err := tt.Click("常规"); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []string{"自动选中标签", "关闭时最小化到托盘", "关闭窗口前确认", "文件编辑器保持在主窗口前方", "界面语言"} {
+	for _, s := range []string{"自动选中标签", "关闭时最小化到托盘", "关闭窗口前确认", "关闭 SSH 会话前确认", "文件编辑器保持在主窗口前方", "界面语言"} {
 		if !tt.HasText(s) {
 			t.Errorf("no %q in Chinese; texts %q", s, tt.Texts())
 		}
@@ -116,13 +116,13 @@ func TestGeneralOptionsPersist(t *testing.T) {
 	}
 	a.openOptions()
 	tt := p.show(t, WindowOptions)
-	labels := []string{locales.OptionAutoSelectTab(), locales.OptionMinimizeToTray(), locales.OptionConfirmClose(), locales.OptionKeepFileEditorInFront()}
+	labels := []string{locales.OptionAutoSelectTab(), locales.OptionMinimizeToTray(), locales.OptionConfirmClose(), locales.OptionConfirmCloseSession(), locales.OptionKeepFileEditorInFront()}
 	for _, label := range labels {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := config.Settings{NoAutoSelectTab: true, MinimizeToTray: true, NoConfirmClose: true, IndependentFileEditor: true}
+	want := config.Settings{NoAutoSelectTab: true, MinimizeToTray: true, NoConfirmClose: true, ConfirmCloseSession: true, IndependentFileEditor: true}
 	if a.settings != want || config.LoadSettings() != want {
 		t.Fatalf("settings %+v, saved %+v", a.settings, config.LoadSettings())
 	}

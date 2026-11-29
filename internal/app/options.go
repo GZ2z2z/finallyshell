@@ -163,6 +163,11 @@ func (a *App) generalPage(c *ui.Context) {
 			a.changeSettings(func() { a.settings.NoConfirmClose = !confirm })
 		}
 		widgets.Muted(c, locales.OptionConfirmCloseNote()).FontSize(12).PaddingStart(18)
+		confirmSession := a.settings.ConfirmCloseSession
+		if ui.Checkbox(c, &confirmSession, locales.OptionConfirmCloseSession()).Changed() {
+			a.changeSettings(func() { a.settings.ConfirmCloseSession = confirmSession })
+		}
+		widgets.Muted(c, locales.OptionConfirmCloseSessionNote()).FontSize(12).PaddingStart(18)
 		keepEditorInFront := !a.settings.IndependentFileEditor
 		if ui.Checkbox(c, &keepEditorInFront, locales.OptionKeepFileEditorInFront()).Changed() {
 			a.changeSettings(func() { a.settings.IndependentFileEditor = !keepEditorInFront })

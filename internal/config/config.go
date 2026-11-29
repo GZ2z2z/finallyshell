@@ -101,6 +101,8 @@ type Settings struct {
 	// NoConfirmClose quits without asking while sessions are open; by
 	// default closing the window, or quitting, asks first.
 	NoConfirmClose bool `json:"noConfirmClose,omitempty"`
+	// ConfirmCloseSession asks before closing a connected or connecting SSH session.
+	ConfirmCloseSession bool `json:"confirmCloseSession,omitempty"`
 	// IndependentFileEditor opens the file editor as a minimizable window
 	// that can go behind the main window. By default it stays above it.
 	IndependentFileEditor bool `json:"independentFileEditor,omitempty"`
