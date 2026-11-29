@@ -15,35 +15,45 @@ func (f *fileState) needsSort() bool {
 		f.sort.Column == "type" && f.sortLocale != i18n.Locale()
 }
 
-// cursorName follows the keyboard cursor independently of selection.
+// cursorName is the name of the row the keyboard cursor is on, in the
+// rows as they were last derived; in f.entries when no rows were derived
+// from them yet, as when a test sets them.
 func (f *fileState) cursorName() string {
-	if f.row >= 0 && f.row < len(f.entries) {
-		return f.entries[f.row].Name
+	rows := f.shown
+	if !sameEntries(f.search.shownFrom, f.entries) {
+		rows = f.entries
+	}
+	if f.row >= 0 && f.row < len(rows) {
+		return rows[f.row].Name
 	}
 	return ""
 }
 
-// setEntries keeps the cursor on the same name when refreshing. The tree
-// gets ReadDir's name order before the table applies its own sort.
+// setEntries keeps the cursor on the same name when refreshing. Another
+// folder starts with nothing chosen and no search. The tree gets ReadDir's
+// name order before the table applies its own sort.
 func (f *fileState) setEntries(dir string, entries []remotefs.Entry) {
 	cursor := f.cursorName()
 	if dir != f.cwd {
 		f.chosen.Clear()
 		cursor = ""
+		f.closeSearch()
 	}
 	f.cwd, f.pathEdit, f.entries = dir, dir, entries
 	f.subdirs[dir] = dirNames(dir, entries)
-	f.row = slices.IndexFunc(entries, func(e remotefs.Entry) bool { return cursor != "" && e.Name == cursor })
-	f.sortEntries()
+	f.sortKeeping(cursor)
 }
 
 // sortEntries runs only after a header changes or a directory is read,
-// keeping selection and the keyboard cursor attached to file names.
-func (f *fileState) sortEntries() {
+// keeping selection and the keyboard cursor attached to file names. The
+// rows are derived again from the sorted entries.
+func (f *fileState) sortEntries() { f.sortKeeping(f.cursorName()) }
+
+// sortKeeping is sortEntries, putting the cursor on the row named cursor.
+func (f *fileState) sortKeeping(cursor string) {
 	if f.sort.Column == "" {
 		f.sort.Column = "name"
 	}
-	cursor := f.cursorName()
 	// Comparisons reuse folded keys instead of allocating lowercase text
 	// repeatedly on the UI thread. Sort lightweight indices to avoid
 	// moving full entries or hashing names at every comparison.
@@ -109,11 +119,12 @@ func (f *fileState) sortEntries() {
 	for i, row := range order {
 		sorted[i] = f.entries[row]
 	}
-	// listDir's reveal lookup shares this slice; retain its backing array.
+	// Keep the backing array, which shown may share: rows then knows the
+	// rows derived from it are current.
 	copy(f.entries, sorted)
-	f.row = slices.IndexFunc(f.entries, func(e remotefs.Entry) bool { return cursor != "" && e.Name == cursor })
 	f.sortedBy = f.sort
 	f.sortLocale = i18n.Locale()
+	f.deriveRows(cursor)
 }
 
 func fileTextOrder(x, y, foldedX, foldedY string) int {

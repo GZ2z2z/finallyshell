@@ -1389,6 +1389,30 @@ that now come first.
   session. Each session has its own sort; it is not saved or synced. The
   directory tree keeps its name order. User/group is not sortable.
 
+### Searching the folder
+
+The magnifier button after the path bar opens a search field in its
+place. It filters the table a quarter of a second after the last key, or
+at once with Enter: the rows whose name holds the text anywhere, without
+case, files and folders alike, in the table's sort order. When nothing
+matches, the table says "No matching files". The folder tree is not
+filtered, and the search looks only in the current folder, not in its
+subfolders.
+
+- Escape or the field's × clears the search, every row comes back, and
+  the field folds back into the button; so does clicking elsewhere while
+  the field is empty. While the search filters the rows the field stays
+  open, so it shows that the list is filtered.
+- Another folder starts with no search. A refresh keeps it.
+- Rows hidden by the search are no longer selected, so Delete, Download
+  and the other actions only act on rows you can see; clearing the
+  search does not select them again.
+- A file you create or rename that the search would hide clears the
+  search, so the new row shows, selected. Files that appear in other
+  ways, such as an upload finishing, show only if they match.
+- In a narrow panel, such as the right column, the open field takes part
+  of the path bar's width, and the path bar keeps the larger part.
+
 ### Following the terminal's folder
 
 When the shell's working directory changes, as after `cd /var/log`, the

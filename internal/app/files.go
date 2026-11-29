@@ -15,9 +15,15 @@ import (
 
 // fileState is the file panel of a session.
 type fileState struct {
-	cwd        string
-	pathEdit   string
+	cwd      string
+	pathEdit string
+	// entries are the folder's files, in the table's sort order; shown are
+	// the rows the table shows, those of entries the search lets through
+	// (rows derives them). row, the keyboard cursor, is an index into shown,
+	// and chosen names only rows in shown.
 	entries    []remotefs.Entry
+	shown      []remotefs.Entry
+	search     fileSearch
 	loading    bool
 	err        error
 	table      ui.ListState
@@ -26,6 +32,7 @@ type fileState struct {
 	sortLocale string
 	chosen     ui.Selection[string] // names in cwd
 	row        int
+	focusTable bool // give the table the keyboard focus once it is built
 
 	// reveal is a name to choose in the table once cwd is read again: a
 	// file just renamed or made.
@@ -67,10 +74,11 @@ func (f *fileState) init() {
 	f.tree.Open.Add("/")
 }
 
-// chosenNames are the names of the rows chosen in the table.
+// chosenNames are the names of the rows chosen in the table, in the
+// order it shows them.
 func (f *fileState) chosenNames() []string {
 	var names []string
-	for _, e := range f.entries {
+	for _, e := range f.rows() {
 		if f.chosen.Has(e.Name) {
 			names = append(names, e.Name)
 		}
@@ -112,7 +120,14 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 			}
 			f.err = nil
 			f.setEntries(dir, entries)
-			if i := slices.IndexFunc(entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
+			if f.reveal != "" && !slices.ContainsFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }) &&
+				slices.ContainsFunc(f.entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }) {
+				// The file just made or renamed doesn't match the search:
+				// show the whole folder rather than hide it.
+				f.closeSearch()
+				f.rows()
+			}
+			if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
 				f.chosen.Clear()
 				f.chosen.Add(f.reveal)
 				f.row = i
@@ -217,9 +232,10 @@ func (a *App) filePanel(c *ui.Context) {
 	f := &s.files
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
 		ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
-			if ui.TextInput(c, &f.pathEdit).Grow(1).Submitted() {
+			if ui.TextInput(c, &f.pathEdit).Grow(filePathGrow).MinWidth(80).Submitted() {
 				a.openDir(s, f.pathEdit)
 			}
+			a.fileSearchField(c, s)
 			if widgets.IconButton(c, "arrow-up", locales.ParentFolder()).Clicked() && f.cwd != "" {
 				a.openDir(s, path.Dir(f.cwd))
 			}
@@ -314,10 +330,7 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 
 func (a *App) fileTable(c *ui.Context, s *Session) {
 	f := &s.files
-	if f.needsSort() {
-		f.sortEntries()
-	}
-	entries := f.entries
+	entries := f.rows()
 	f.table.Selected = &f.row
 	f.table.Sort = &f.sort
 	// Sorted again, the list shows the rows that now come first where it
@@ -366,6 +379,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 				ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
 			}
 		}).Grow(1)
+		if f.focusTable && f.table.Focus(c) {
+			f.focusTable = false
+		}
+		if len(entries) == 0 && len(f.entries) > 0 {
+			// The search hides every row: say so, under the header.
+			widgets.Muted(c, locales.NoMatchingFiles()).Attach(ui.AnchorTop, ui.AnchorTop).Top(40)
+		}
 		// A double click or Enter opens a folder, or a file in the editor.
 		if t.Submitted() && f.row >= 0 && f.row < len(entries) {
 			if e := entries[f.row]; e.IsDir() {

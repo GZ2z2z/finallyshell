@@ -582,6 +582,36 @@ func (msgs Messages) SearchConnections() string {
 	return Catalog.Format(msgs.locale, "searchConnections", nil)
 }
 
+// SearchFiles says "Search files"
+// in the language the app shows.
+func SearchFiles() string { return In(i18n.Locale()).SearchFiles() }
+
+// SearchFiles says "Search files"
+// in the language of msgs.
+func (msgs Messages) SearchFiles() string {
+	return Catalog.Format(msgs.locale, "searchFiles", nil)
+}
+
+// NoMatchingFiles says "No matching files"
+// in the language the app shows.
+func NoMatchingFiles() string { return In(i18n.Locale()).NoMatchingFiles() }
+
+// NoMatchingFiles says "No matching files"
+// in the language of msgs.
+func (msgs Messages) NoMatchingFiles() string {
+	return Catalog.Format(msgs.locale, "noMatchingFiles", nil)
+}
+
+// ClearFileSearch says "Clear search"
+// in the language the app shows.
+func ClearFileSearch() string { return In(i18n.Locale()).ClearFileSearch() }
+
+// ClearFileSearch says "Clear search"
+// in the language of msgs.
+func (msgs Messages) ClearFileSearch() string {
+	return Catalog.Format(msgs.locale, "clearFileSearch", nil)
+}
+
 // ConnTreeEmpty says "No connections yet. Click + to add one."
 // in the language the app shows.
 func ConnTreeEmpty() string { return In(i18n.Locale()).ConnTreeEmpty() }
