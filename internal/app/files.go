@@ -320,6 +320,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 	entries := f.entries
 	f.table.Selected = &f.row
 	f.table.Sort = &f.sort
+	// Sorted again, the list shows the rows that now come first where it
+	// is scrolled, rather than following the row that was at its top.
+	f.table.KeepOffset = true
 	f.table.Selection = &f.chosen
 	f.table.Key = func(i int) any { return entries[i].Name }
 	f.table.Label = func(i int) string { return entries[i].Name }

@@ -1366,7 +1366,9 @@ a path bar where a path can be typed directly.
 Click **Name**, **Size**, **Type**, **Modified** or **Permissions** in the
 file table's header to sort by that column. Clicking the active header
 reverses its order; choosing another column starts ascending. An arrow
-shows the direction. The default is Name ascending, ignoring case.
+shows the direction. The default is Name ascending, ignoring case. The
+list stays scrolled where it is, so sorted from the top it shows the rows
+that now come first.
 
 - Directories remain before files in either direction. Size compares
   bytes, with directories kept in name order and broken links without a
