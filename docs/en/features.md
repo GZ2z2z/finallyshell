@@ -1678,8 +1678,16 @@ they changed (or the file was deleted), it asks whether to "Overwrite" or
 
 ### Line endings and encoding
 
-- The file's line endings are kept (CRLF or LF; a file with both is saved
-  with whichever it has more of).
+- Each line keeps the ending it has in the file (LF, CRLF, or a lone CR
+  as in old Mac files and progress output saved in logs), so saving after
+  an edit changes only what was edited, even in a file whose lines end in
+  different ways. A new line takes the ending of the line it was broken
+  from.
+- The status bar shows the ending every line has, LF, CRLF or CR, or
+  "Mixed" when they differ. Choosing LF or CRLF there converts every line,
+  which is a change to save; choosing the file's own ending again undoes
+  that change for a file that had one ending. Reloading a file with mixed
+  endings cannot be undone when its endings differ from the editor's.
 - UTF-8 is the default, and a leading BOM is kept.
 - For a file that is not valid UTF-8, a notice at the top says it may be in
   GB18030 (or GBK) and offers "Reopen as GB18030". Saving it unchanged

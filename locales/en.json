@@ -703,6 +703,7 @@
   },
   "editorEncoding": "Encoding",
   "editorLineEndings": "Line endings",
+  "editorMixedEndings": "Mixed",
   "editorUnsavedTitle": "Save the changes to {name}?",
   "editorUnsavedFiles": "{count, plural, one {Save the changes to # file?} other {Save the changes to # files?}}",
   "@editorUnsavedFiles": {

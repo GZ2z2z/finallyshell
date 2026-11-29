@@ -5238,6 +5238,16 @@ func (msgs Messages) EditorLineEndings() string {
 	return Catalog.Format(msgs.locale, "editorLineEndings", nil)
 }
 
+// EditorMixedEndings says "Mixed"
+// in the language the app shows.
+func EditorMixedEndings() string { return In(i18n.Locale()).EditorMixedEndings() }
+
+// EditorMixedEndings says "Mixed"
+// in the language of msgs.
+func (msgs Messages) EditorMixedEndings() string {
+	return Catalog.Format(msgs.locale, "editorMixedEndings", nil)
+}
+
 // EditorUnsavedTitle says "Save the changes to {name}?"
 // in the language the app shows.
 func EditorUnsavedTitle(name string) string { return In(i18n.Locale()).EditorUnsavedTitle(name) }
