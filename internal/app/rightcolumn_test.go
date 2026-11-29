@@ -348,8 +348,10 @@ func TestPanelTabsWheel(t *testing.T) {
 	files, _ := tt.Find(locales.TabFiles())
 	saveShot(t, tt, "panel-right-tabs-start-en.png")
 
+	// Far enough for the last tab whatever the font: the row's two more
+	// buttons leave the tabs less room.
 	y := hide.Y + hide.H/2
-	tt.Wheel(files.X+files.W/2, y, 0, 120)
+	tt.Wheel(files.X+files.W/2, y, 0, 360)
 	tt.Advance(time.Second)
 	tt.Frame()
 	if r := last(); !near(r.W, full) || r.X+r.W > hide.X {
@@ -360,7 +362,7 @@ func TestPanelTabsWheel(t *testing.T) {
 	}
 	saveShot(t, tt, "panel-right-tabs-wheeled-en.png")
 
-	tt.Wheel(files.X+files.W/2, y, 0, -120)
+	tt.Wheel(files.X+files.W/2, y, 0, -360)
 	tt.Advance(time.Second)
 	tt.Frame()
 	if r, _ := tt.Find(locales.TabFiles()); r.X != files.X {
