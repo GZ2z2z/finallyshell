@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -124,7 +125,7 @@ func (a *App) sendQuick(c *ui.Context, s *Session, cmd *config.QuickCommand) {
 		}
 	}
 	a.sendToTargets(s, send, func() {
-		if s != nil && barLive(s) && !a.current().isPanelTab() {
+		if s != nil && barLive(s) && a.drawing == nil && a.terminalShown() {
 			s.bar.popup, s.bar.toTerm = popupNone, true
 		}
 	})
@@ -142,12 +143,18 @@ func (a *App) barLine(s *Session, cmd *config.QuickCommand) (string, bool) {
 }
 
 // putInBar puts line in s's command bar, without sending it, the caret
-// at its end and the keyboard in the bar; from a panel row, the
-// session's row shows again.
+// at its end and the keyboard in the bar; a maximized panel gives the
+// terminal its place back, and from a panel window the main window comes
+// to the front on the session.
 func (a *App) putInBar(c *ui.Context, s *Session, line string) {
-	if p := a.current(); p.isPanelTab() {
-		a.backToTerminal(p)
+	if a.drawing != nil { // from its panel window: the main window shows it
+		if i := slices.Index(a.sessions, s); i >= 0 {
+			a.active = i
+		}
+		a.plat.FocusWindow(WindowMain)
+		a.redraw()
 	}
+	s.panelMax = false
 	b := &s.bar
 	b.popup = popupNone
 	b.text, b.newCaret, b.caretSet, b.focus = line, utf8.RuneCountInString(line), true, true

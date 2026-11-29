@@ -360,7 +360,7 @@ internal/
     session.go       one session: connection, terminal, monitor, SFTP; translating error messages
     sidebar.go       left side: monitor panel, vertical session list
     conntree.go      the left panel's Connections page: the switch between its pages, the connection manager's tree in one column, the folders kept open
-    paneltab.go      panel rows: a session's bottom panel in a row of the list of its own, sharing the session's connection (connSession)
+    paneltab.go      the bottom panel maximized in place of the terminal, or in a window of its own with a row in the list, sharing the session's connection (connSession)
     local.go         local terminals: a tab running a program on this computer (no Host), opening and starting it, what the monitor and the panel's pages show for it, its option
     agenticon.go     the logo of the coding agent running in a session's shell, on its row: the reads the shell's follower (shelldir.go) does for it, the Session tabs option
     netifaces.go     the network graph's interface menu: its label, choosing interfaces and keeping the choice per host

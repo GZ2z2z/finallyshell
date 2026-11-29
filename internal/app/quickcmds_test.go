@@ -122,18 +122,21 @@ func TestQuickCommandsSend(t *testing.T) {
 		t.Errorf("Enter off sent %q", got)
 	}
 
-	// The Commands tab in a tab of its own sends to its session too.
-	a.openPanelTab(s, tabCommands)
-	tt.Frame()
-	if !a.current().isPanelTab() || !tt.HasText("Memory") {
-		t.Fatalf("panel row: %q", tt.Texts())
+	// The Commands tab in a window of its own sends to its session too.
+	a.openPanelWindow(s, tabCommands)
+	panel := a.panelRowOf(s)
+	wt := p.show(t, panelKind(panel))
+	wt.Frame()
+	if a.current() != s || !wt.HasText("Memory") {
+		t.Fatalf("panel window: %q", wt.Texts())
 	}
-	if err := tt.Click("Memory"); err != nil {
+	if err := wt.Click("Memory"); err != nil {
 		t.Fatal(err)
 	}
 	if got := conn.sent(t, s.term()); got != "free -m\r" {
-		t.Errorf("from the panel row %q", got)
+		t.Errorf("from the panel window %q", got)
 	}
+	a.closeSession(panel)
 	p.SetLocale("zh-Hans")
 	tt.Frame()
 	if !tt.HasText("命令") || !tt.HasText(locales.QuickLines(3)) {
