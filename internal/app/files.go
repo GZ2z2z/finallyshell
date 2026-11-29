@@ -25,15 +25,18 @@ type fileState struct {
 	entries  []remotefs.Entry
 	// search is what the search field holds; filter is the search the rows
 	// show, once typing has paused, and shown are those rows.
-	search  string
-	filter  string
-	shown   []remotefs.Entry
-	searchT *time.Timer
-	loading bool
-	err     error
-	table   ui.ListState
-	chosen  ui.Selection[string] // names in cwd
-	row     int
+	search     string
+	filter     string
+	shown      []remotefs.Entry
+	searchT    *time.Timer
+	loading    bool
+	err        error
+	table      ui.ListState
+	sort       ui.SortOrder
+	sortedBy   ui.SortOrder
+	sortLocale string
+	chosen     ui.Selection[string] // names in cwd
+	row        int
 
 	// reveal is a name to choose in the table once cwd is read again: a
 	// file just renamed or made.
@@ -70,6 +73,7 @@ func (f *fileState) init() {
 	f.subdirs = map[string][]string{}
 	f.treeBusy = map[string]bool{}
 	f.row = -1
+	f.sort = ui.SortOrder{Column: "name"}
 	f.treeRow = -1
 	f.tree.Open.Add("/")
 }
@@ -164,6 +168,9 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 	go func() {
 		entries, err := remotefs.ReadDir(sc, dir)
 		a.post(func() {
+			if s.sftp != sc {
+				return
+			}
 			f.loading = false
 			if err != nil {
 				if !quiet {
@@ -174,14 +181,11 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 			}
 			f.err = nil
 			if dir != f.cwd {
-				f.chosen.Clear()
-				f.row = -1
 				// A search belongs to the folder it was typed in.
 				f.stopSearchTimer()
 				f.search, f.filter = "", ""
 			}
-			f.cwd, f.pathEdit, f.entries = dir, dir, entries
-			f.subdirs[dir] = dirNames(dir, entries)
+			f.setEntries(dir, entries)
 			f.rebuildShown()
 			if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
 				f.chosen.Clear()
@@ -226,6 +230,9 @@ func (a *App) loadSubdirs(s *Session, dir string) {
 	go func() {
 		entries, err := remotefs.ReadDir(sc, dir)
 		a.post(func() {
+			if s.sftp != sc {
+				return
+			}
 			delete(f.treeBusy, dir)
 			if err != nil {
 				f.subdirs[dir] = []string{}
@@ -263,11 +270,11 @@ func entryKind(e remotefs.Entry) string {
 
 func fileColumns() []ui.TableColumn {
 	return []ui.TableColumn{
-		{ID: "name", Title: locales.ColName(), MinWidth: 160},
-		{ID: "size", Title: locales.ColSize(), Width: 90, Align: ui.End},
-		{ID: "type", Title: locales.ColType(), Width: 90},
-		{ID: "modified", Title: locales.ColModified(), Width: 140},
-		{ID: "perms", Title: locales.ColPermissions(), Width: 100},
+		{ID: "name", Title: locales.ColName(), MinWidth: 160, Sortable: true},
+		{ID: "size", Title: locales.ColSize(), Width: 90, Align: ui.End, Sortable: true},
+		{ID: "type", Title: locales.ColType(), Width: 90, Sortable: true},
+		{ID: "modified", Title: locales.ColModified(), Width: 140, Sortable: true},
+		{ID: "perms", Title: locales.ColPermissions(), Width: 120, Sortable: true},
 		{ID: "owner", Title: locales.ColOwner(), Width: 96},
 	}
 }
@@ -387,8 +394,16 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 
 func (a *App) fileTable(c *ui.Context, s *Session) {
 	f := &s.files
+	if f.needsSort() {
+		f.sortEntries()
+		f.rebuildShown()
+	}
 	entries := f.shown
 	f.table.Selected = &f.row
+	f.table.Sort = &f.sort
+	// Sorted again, the list shows the rows that now come first where it
+	// is scrolled, rather than following the row that was at its top.
+	f.table.KeepOffset = true
 	f.table.Selection = &f.chosen
 	f.table.Key = func(i int) any { return entries[i].Name }
 	f.table.Label = func(i int) string { return entries[i].Name }
@@ -473,6 +488,10 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			e, one := f.entry(names)
 			if m.Item(locales.Rename()).Shortcut(0, ui.KeyF2).Disabled(!one).Chosen() && one {
 				a.askRename(s, path.Join(f.cwd, e.Name), e.IsDir())
+			}
+			canChmod := one && !e.Link
+			if m.Item(locales.ChangePermissions()).Disabled(!canChmod).Chosen() && canChmod {
+				a.askFilePermissions(s, path.Join(f.cwd, e.Name))
 			}
 			if m.Item(locales.Delete()).Shortcut(0, ui.KeyDelete).Disabled(len(names) == 0).Chosen() && len(names) > 0 {
 				a.askDeleteChosen(s)
