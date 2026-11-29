@@ -744,3 +744,37 @@ func TestDecodeEncodeText(t *testing.T) {
 		t.Errorf("unit file: %v", l.Name)
 	}
 }
+
+// TestFileEditorLineEndings switches a file's line endings in the status
+// bar and back: the file is modified only while they differ from the
+// saved ones, an edit and its undo between included.
+func TestFileEditorLineEndings(t *testing.T) {
+	f := newEditorFixture(t)
+	a := f.a
+	a.openRemoteFile(f.s, filepath.Join(f.dir, "deploy.sh"))
+	sh := f.tab(t, "deploy.sh")
+	w := f.window(t)
+	if sh.modified() {
+		t.Fatal("modified as opened")
+	}
+	pick := func(from, to string) {
+		t.Helper()
+		if err := w.Click(from); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.ChooseMenuItem(to); err != nil {
+			t.Fatalf("%v; menu %q", err, w.Menu())
+		}
+		w.Frame()
+	}
+	pick("CRLF", "LF")
+	if !sh.modified() || sh.code.Buffer.LineEnding() != "\n" {
+		t.Fatal("LF: not modified")
+	}
+	w.Type("x")
+	sh.code.Run(editor.Undo)
+	pick("LF", "CRLF")
+	if sh.modified() || sh.code.Buffer.LineEnding() != "\r\n" {
+		t.Errorf("CRLF again: modified %v", sh.modified())
+	}
+}

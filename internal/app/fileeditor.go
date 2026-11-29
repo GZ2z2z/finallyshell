@@ -291,13 +291,23 @@ func (a *App) fillEditTab(t *editTab, data []byte, fi fs.FileInfo) {
 	d := decodeText(data, encUTF8)
 	t.notUTF8 = !utf8.Valid(data)
 	buf := editor.NewBuffer(d.text)
-	buf.SetLineEnding(d.ending)
+	setLoadedEnding(buf, d.ending)
 	buf.SetLanguage(languageOf(t.path, d.text))
 	t.bom, t.savedEnding = d.bom, d.ending
 	t.code = &editor.State{Buffer: buf, Font: codeFont, Label: t.name()}
 	t.decodedAt = buf.Version()
 	t.modKnown = false
 	t.state = tabReady
+}
+
+// setLoadedEnding gives every line of buf, which holds a file's text as
+// it was just read, the line ending the file saves with. The buffer's
+// saved text then has it too: since MyGo 0.10 the buffer keeps an ending
+// for each line, which Modified compares, and a converted ending would
+// count as a change.
+func setLoadedEnding(buf *editor.Buffer, ending string) {
+	buf.SetLineEnding(ending)
+	buf.MarkSaved()
 }
 
 // codeFont is the editor's: the terminal's default monospaced fonts.
@@ -313,7 +323,7 @@ func (a *App) setEncoding(t *editTab, enc textEncoding) {
 	if buf.Version() == t.decodedAt && !t.modified() {
 		d := decodeText(t.raw, enc)
 		buf.Reset(d.text)
-		buf.SetLineEnding(d.ending)
+		setLoadedEnding(buf, d.ending)
 		t.bom, t.savedEnding = d.bom, d.ending
 		t.decodedAt = buf.Version()
 		t.savedEnc = enc
