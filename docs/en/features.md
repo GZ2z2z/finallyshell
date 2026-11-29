@@ -1933,9 +1933,18 @@ and kept in `quickcommands.json` (see
   after asking; its commands are kept, in no group, under "All".
 - The commands of the group chosen are buttons on the right, in rows
   that wrap. A button shows the command's name and, in gray, the command
-  when it is one line, or how many lines it has; its tooltip is the
-  whole command. The search box above them filters by name and by
-  command, ignoring case.
+  when it is one line, or how many lines it has ("3 lines"); a command
+  without a name shows its first line that is not blank. A button is at
+  most 420 wide, and never wider than the panel. The name has the room
+  first: the gray command is cut to what the name leaves, ending in "…",
+  and is left out when fewer than three characters of it would fit; the
+  count of lines is left out when the name does not fit beside it; the
+  name itself is cut only when it does not fit the button alone. The
+  tooltip is the name and, below it, the whole command; a script too
+  long for the window is cut to the lines that fit, with a last line
+  telling that Edit… in the button's context menu shows all of it. The
+  search box above the buttons filters by name and by command, ignoring
+  case.
 - A click sends the command to the session, through the same path as
   the command bar's Enter: in the session's encoding, the file panel
   following the shell's folder as it does after Enter, and each line that
