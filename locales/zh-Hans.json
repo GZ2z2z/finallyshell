@@ -515,6 +515,7 @@
   "editorLineCol": "行 {line}，列 {col}",
   "editorEncoding": "编码",
   "editorLineEndings": "换行符",
+  "editorMixedEndings": "混合",
   "editorUnsavedTitle": "保存对 {name} 的修改吗？",
   "editorUnsavedFiles": "保存对 {count} 个文件的修改吗？",
   "editorUnsavedBody": "不保存的话，修改会丢失。",
