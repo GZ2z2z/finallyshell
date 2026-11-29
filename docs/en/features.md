@@ -1684,11 +1684,15 @@ treated as TOML by MyGo.
 
 ### Window
 
-There is one editor window (a child window of the main window, 1000×700,
-resizable), with a tab for each file. Each tab remembers the session it
-came from. The window title is `host:path` of the selected tab, and a tab
-with unsaved changes shows a dot. Opening a file that is already open
-switches to its tab.
+There is one editor window (1000×700, resizable), with a tab for each
+file. It is an ordinary window beside the main window, not above it:
+whichever of the two is clicked comes to the front, so the terminal can be
+used while a file stays open, and the editor can be minimized or moved to
+another display. Each tab remembers the session it came from. The window
+title is `host:path` of the selected tab, and a tab with unsaved changes
+shows a dot. Opening a file that is already open switches to its tab, and
+opening any file brings the editor window to the front, out of the taskbar
+or Dock if it was minimized.
 
 The toolbar has Save, Undo, Redo, Find, Replace, Go to line, Soft wrap and
 Reload from the server. The status bar at the bottom shows "Saved" or the

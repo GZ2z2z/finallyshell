@@ -119,6 +119,98 @@ func (f *editorFixture) read(t *testing.T, name string) string {
 	return string(data)
 }
 
+// The editor's window is an ordinary one beside the main window: no
+// owner, not modal, minimizable, whatever the settings say, while the
+// dialogs stay owned. Opening a file again focuses it, closing it by hand
+// asks about the changes in its own view, and hiding to the tray and
+// quitting close it as they close the other windows.
+func TestFileEditorOrdinaryWindow(t *testing.T) {
+	f := newEditorFixture(t)
+	a, p, tt := f.a, f.p, f.tt
+	path := filepath.Join(f.dir, "deploy.sh")
+	a.openRemoteFile(f.s, path)
+	editor := p.windows[WindowFileEditor]
+	if editor == nil || !editor.spec.TopLevel || editor.spec.Modal || editor.spec.Parent != WindowMain {
+		t.Fatalf("editor spec %+v", editor)
+	}
+	a.openOptions()
+	if o := p.windows[WindowOptions].spec; o.TopLevel || o.Parent != WindowMain {
+		t.Errorf("options spec %+v: a dialog is owned by the main window", o)
+	}
+	tab := f.tab(t, "deploy.sh")
+	w := f.window(t)
+	w.Type("# draft\n")
+	draft := tab.code.Buffer.String()
+
+	// The file again: the window it is in comes to the front, as it may
+	// be behind the main one or minimized (main.go restores it).
+	p.focused = nil
+	a.openRemoteFile(f.s, path)
+	if p.windows[WindowFileEditor] != editor || len(a.fe.tabs) != 1 || a.fe.current() != tab || tab.code.Buffer.String() != draft {
+		t.Fatal("opening the file again changed the editor")
+	}
+	if !slices.Equal(p.focused, []WindowKind{WindowFileEditor}) {
+		t.Errorf("opening the file again focused %v", p.focused)
+	}
+
+	// Its close button asks, in the editor's window and not the main one.
+	p.focused = nil
+	if p.userClose(WindowFileEditor) || !a.fe.askWindow || !slices.Equal(p.focused, []WindowKind{WindowFileEditor}) {
+		t.Fatalf("closing with changes: asking %v, focused %v", a.fe.askWindow, p.focused)
+	}
+	w.Frame()
+	tt.Frame()
+	if !w.HasText(locales.DontSave()) || !w.HasText(locales.SaveAll()) || tt.HasText(locales.DontSave()) {
+		t.Fatalf("the question: editor %q, main %q", w.Texts(), tt.Texts())
+	}
+	if err := w.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	w.Frame()
+	if a.fe.askWindow || p.windows[WindowFileEditor] != editor || !tab.modified() {
+		t.Fatal("Cancel closed the editor or lost the changes")
+	}
+
+	// Hiding to the tray closes the dialogs, and keeps the editor while
+	// it has changes; without changes it goes too.
+	a.settings.MinimizeToTray = true
+	if a.CloseRequested() || !p.inTray || a.windowOpen(WindowOptions) || p.windows[WindowFileEditor] != editor {
+		t.Fatalf("tray with changes: in tray %v, options %v, editor %v", p.inTray, a.windowOpen(WindowOptions), a.windowOpen(WindowFileEditor))
+	}
+	if p.userClose(WindowFileEditor) {
+		t.Fatal("closed with changes, the main window in the tray")
+	}
+	w.Frame()
+	if err := w.Click(locales.DontSave()); err != nil {
+		t.Fatal(err)
+	}
+	if a.windowOpen(WindowFileEditor) || p.windows[WindowFileEditor] != nil {
+		t.Fatal("Don't save left the editor open")
+	}
+	p.inTray = false
+	a.openRemoteFile(f.s, path)
+	f.tab(t, "deploy.sh")
+	if !p.windows[WindowFileEditor].spec.TopLevel {
+		t.Fatal("the editor opened again as a child window")
+	}
+	if a.CloseRequested() || !p.inTray || a.windowOpen(WindowFileEditor) {
+		t.Fatalf("tray without changes: in tray %v, editor open %v", p.inTray, a.windowOpen(WindowFileEditor))
+	}
+
+	// Quitting: the main window does not take a top-level window with
+	// it, so CloseAll closes it, without asking again.
+	a.openRemoteFile(f.s, path)
+	f.tab(t, "deploy.sh")
+	f.window(t).Type("# lost\n")
+	if a.unsavedFiles() != 1 {
+		t.Fatal("no changes to lose")
+	}
+	a.CloseAll()
+	if a.windowOpen(WindowFileEditor) || p.windows[WindowFileEditor] != nil || a.fe.askWindow {
+		t.Fatal("the app closed without closing the editor")
+	}
+}
+
 func TestFileEditorOpenEditSave(t *testing.T) {
 	f := newEditorFixture(t)
 	a, p, tt := f.a, f.p, f.tt
