@@ -54,6 +54,8 @@
   "connectionsPage": "连接",
   "searchConnections": "搜索连接",
   "searchFiles": "搜索文件",
+  "noMatchingFiles": "没有匹配的文件",
+  "clearFileSearch": "清除搜索",
   "connTreeEmpty": "还没有连接。点 + 添加一个。",
   "deleteHostBody": "它会移到已删除的连接中，在连接管理器里勾选“显示已删除”可以恢复。",
   "scSwitchLeftPanel": "切换会话/连接",

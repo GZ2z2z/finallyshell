@@ -5,7 +5,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"time"
 
 	"finallyshell/internal/remotefs"
 	"finallyshell/internal/widgets"
@@ -14,21 +13,17 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// fileSearchDelay is how long typing in the table's search waits before
-// the rows are filtered.
-const fileSearchDelay = 250 * time.Millisecond
-
 // fileState is the file panel of a session.
 type fileState struct {
 	cwd      string
 	pathEdit string
-	entries  []remotefs.Entry
-	// search is what the search field holds; filter is the search the rows
-	// show, once typing has paused, and shown are those rows.
-	search     string
-	filter     string
+	// entries are the folder's files, in the table's sort order; shown are
+	// the rows the table shows, those of entries the search lets through
+	// (rows derives them). row, the keyboard cursor, is an index into shown,
+	// and chosen names only rows in shown.
+	entries    []remotefs.Entry
 	shown      []remotefs.Entry
-	searchT    *time.Timer
+	search     fileSearch
 	loading    bool
 	err        error
 	table      ui.ListState
@@ -37,6 +32,7 @@ type fileState struct {
 	sortLocale string
 	chosen     ui.Selection[string] // names in cwd
 	row        int
+	focusTable bool // give the table the keyboard focus once it is built
 
 	// reveal is a name to choose in the table once cwd is read again: a
 	// file just renamed or made.
@@ -78,73 +74,16 @@ func (f *fileState) init() {
 	f.tree.Open.Add("/")
 }
 
-// chosenNames are the names of the rows chosen in the table.
+// chosenNames are the names of the rows chosen in the table, in the
+// order it shows them.
 func (f *fileState) chosenNames() []string {
 	var names []string
-	for _, e := range f.shown {
+	for _, e := range f.rows() {
 		if f.chosen.Has(e.Name) {
 			names = append(names, e.Name)
 		}
 	}
 	return names
-}
-
-// searchFiles filters the table once typing in its search field pauses.
-func (a *App) searchFiles(s *Session) {
-	f := &s.files
-	f.stopSearchTimer()
-	if f.search == "" {
-		f.applySearch()
-		return
-	}
-	dir := f.cwd
-	f.searchT = time.AfterFunc(fileSearchDelay, func() {
-		a.post(func() {
-			// The panel may have moved to another folder meanwhile.
-			if f.cwd == dir {
-				f.applySearch()
-			}
-		})
-	})
-}
-
-// applySearch filters the rows by what the search field holds.
-func (f *fileState) applySearch() {
-	f.filter = f.search
-	f.rebuildShown()
-}
-
-func (f *fileState) stopSearchTimer() {
-	if f.searchT != nil {
-		f.searchT.Stop()
-		f.searchT = nil
-	}
-}
-
-// rebuildShown recomputes the rows: every entry, or those whose name holds
-// the filter, without case. The row chosen stays chosen when it is shown.
-func (f *fileState) rebuildShown() {
-	prev := ""
-	if f.row >= 0 && f.row < len(f.shown) {
-		prev = f.shown[f.row].Name
-	}
-	if q := strings.ToLower(f.filter); q != "" {
-		f.shown = make([]remotefs.Entry, 0, len(f.entries))
-		for _, e := range f.entries {
-			if strings.Contains(strings.ToLower(e.Name), q) {
-				f.shown = append(f.shown, e)
-			}
-		}
-	} else {
-		f.shown = f.entries
-	}
-	f.row = -1
-	for i, e := range f.shown {
-		if e.Name == prev {
-			f.row = i
-			break
-		}
-	}
 }
 
 // openDir lists dir in the table and makes it the current directory.
@@ -180,13 +119,14 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 				return
 			}
 			f.err = nil
-			if dir != f.cwd {
-				// A search belongs to the folder it was typed in.
-				f.stopSearchTimer()
-				f.search, f.filter = "", ""
-			}
 			f.setEntries(dir, entries)
-			f.rebuildShown()
+			if f.reveal != "" && !slices.ContainsFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }) &&
+				slices.ContainsFunc(f.entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }) {
+				// The file just made or renamed doesn't match the search:
+				// show the whole folder rather than hide it.
+				f.closeSearch()
+				f.rows()
+			}
 			if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
 				f.chosen.Clear()
 				f.chosen.Add(f.reveal)
@@ -292,14 +232,10 @@ func (a *App) filePanel(c *ui.Context) {
 	f := &s.files
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
 		ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
-			if ui.TextInput(c, &f.pathEdit).Grow(1).Shrink(1).MinWidth(80).Submitted() {
+			if ui.TextInput(c, &f.pathEdit).Grow(filePathGrow).MinWidth(80).Submitted() {
 				a.openDir(s, f.pathEdit)
 			}
-			search := ui.SearchField(c, &f.search).Placeholder(locales.SearchFiles()).
-				Label(locales.SearchFiles()).Width(150).MinWidth(60).Shrink(1).Margin(0, 2)
-			if search.Changed() {
-				a.searchFiles(s)
-			}
+			a.fileSearchField(c, s)
 			if widgets.IconButton(c, "arrow-up", locales.ParentFolder()).Clicked() && f.cwd != "" {
 				a.openDir(s, path.Dir(f.cwd))
 			}
@@ -394,11 +330,7 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 
 func (a *App) fileTable(c *ui.Context, s *Session) {
 	f := &s.files
-	if f.needsSort() {
-		f.sortEntries()
-		f.rebuildShown()
-	}
-	entries := f.shown
+	entries := f.rows()
 	f.table.Selected = &f.row
 	f.table.Sort = &f.sort
 	// Sorted again, the list shows the rows that now come first where it
@@ -447,6 +379,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 				ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
 			}
 		}).Grow(1)
+		if f.focusTable && f.table.Focus(c) {
+			f.focusTable = false
+		}
+		if len(entries) == 0 && len(f.entries) > 0 {
+			// The search hides every row: say so, under the header.
+			widgets.Muted(c, locales.NoMatchingFiles()).Attach(ui.AnchorTop, ui.AnchorTop).Top(40)
+		}
 		// A double click or Enter opens a folder, or a file in the editor.
 		if t.Submitted() && f.row >= 0 && f.row < len(entries) {
 			if e := entries[f.row]; e.IsDir() {
