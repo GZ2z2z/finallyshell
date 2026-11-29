@@ -198,13 +198,16 @@ func (f *fileState) entry(names []string) (remotefs.Entry, bool) {
 	return f.entries[i], true
 }
 
-// fileEditorSpec is the editor's window: big, as an editor's is.
+// fileEditorSpec is the editor's window: big, as an editor's is, and an
+// ordinary window beside the main one, as one works in it for long: the
+// terminal can come in front of it, and it can be minimized. Its
+// questions are drawn in its own view, so they are never behind it.
 func (a *App) fileEditorSpec() WindowSpec {
 	return WindowSpec{
 		Kind: WindowFileEditor, Title: a.fileEditorTitle,
 		Width: 1000, Height: 700, MinWidth: 560, MinHeight: 360,
-		Independent: a.settings.IndependentFileEditor,
-		OwnKeys:     true, CloseRequested: a.closeFileEditorRequested, Closed: a.fileEditorClosed,
+		OwnKeys: true, TopLevel: true,
+		CloseRequested: a.closeFileEditorRequested, Closed: a.fileEditorClosed,
 	}
 }
 

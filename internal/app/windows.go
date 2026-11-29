@@ -32,24 +32,23 @@ type WindowSpec struct {
 	// least size.
 	Width, Height       int
 	MinWidth, MinHeight int
-	// Parent is the window this one belongs to: an owned window stays
-	// above it and closes with it. "" is the main window, as is a kind
-	// that is not open.
+	// Parent is the window this one belongs to: it stays above it and
+	// closes with it. "" is the main window, as is a kind that is not
+	// open.
 	Parent WindowKind
 	// Modal blocks the parent until this window closes. On macOS the
 	// window is then a sheet of its parent, which has no title bar: the
 	// view shows Title as a heading instead.
 	Modal bool
-	// Independent opens this as a minimizable window with no native owner.
-	// The parent still supplies its initial position.
-	Independent bool
 	// OwnKeys leaves Escape and Cmd+W to the view, which closes the
 	// window itself, as the file editor closes a tab with Cmd+W.
 	OwnKeys bool
 	// TopLevel makes the window one of its own beside the main window,
 	// not a child of it: it does not stay above it and can be minimized,
-	// as a panel's window (paneltab.go). It has no Parent and is not
-	// Modal.
+	// as a panel's window (paneltab.go) and the file editor's. It has no
+	// owner and is not Modal: Parent only says which window it opens
+	// centered over. It does not close with the main window either:
+	// closeWindows closes it.
 	TopLevel bool
 	// CloseRequested, when set, is asked as the user closes the window
 	// with the system's close button: false keeps it open, as when the
@@ -130,7 +129,7 @@ func (a *App) windowOpen(kind WindowKind) bool { return a.windows[kind] }
 // closeWindows closes every secondary window, as the main one hides to
 // the tray, but the file editor's while it has changes to save, unless
 // the app quits. A parent takes its children with it, so the order does
-// not matter.
+// not matter; a top-level window has no parent, and closes only here.
 func (a *App) closeWindows() {
 	kinds := make([]WindowKind, 0, len(a.windows))
 	for k := range a.windows {

@@ -433,10 +433,12 @@ other.
 As in FinalShell, settings-type dialogs are separate windows (MyGo child
 windows, `WindowOptions.Parent`), not overlays inside the main window. They
 are currently the Options window, the connection manager, the connection
-editor, the "Import connections" window and the file editor. By default
-the main window owns them. The connection editor and import window opened
-from the connection manager are modal children of the connection manager.
-The file editor can also open independently when the General option is off.
+editor and the "Import connections" window. All are child windows of the
+main window, except the connection editor and the import window when
+opened from the connection manager: those are modal child windows of the
+connection manager, as in FinalShell. The file editor and a panel's window
+open through the same code but are top-level windows (`TopLevel`, below),
+as one works in them for long. As a result:
 
 - On macOS the editor is a sheet of the connection manager. It covers the
   connection manager and does not block the main window. A sheet has no
@@ -462,13 +464,17 @@ How child windows work:
   `a.openWindow(spec, view)` brings it to the front if it is already open.
   `WindowSpec` gives the title (a function from locales, fetched again when
   the language changes), the content size, the minimum size, the parent
-  window (the main window by default) and whether it is modal. An
-  `Independent` window uses that parent for its initial position only.
+  window (the main window by default) and whether it is modal.
+  `TopLevel` makes it a window beside the main one instead of a child: no
+  owner, not modal, minimizable, and whichever window is clicked comes to
+  the front. The file editor and the panels' windows are top-level; their
+  questions are drawn in their own views, so none opens behind them.
 - Esc in a window (and Cmd+W on macOS), or `a.closeWindow(kind)`, closes
   it. Closing a parent window closes its child windows; closing the main
-  window also closes the independent editor through `App.CloseAll`.
-  `WindowSpec.OwnKeys` leaves Esc and Cmd+W to the window itself (the file
-  editor uses Cmd+W to close a tab).
+  window closes all child windows, and `App.CloseAll`, which the main
+  window calls as it closes, closes the top-level ones, which MyGo does
+  not close with it. `WindowSpec.OwnKeys` leaves Esc and
+  Cmd+W to the window itself (the file editor uses Cmd+W to close a tab).
   `CloseRequested` asks the window first when the user clicks the close
   button, and the window stays open if it returns false (the editor asks
   about unsaved changes); the app closing a window itself does not ask.
@@ -492,6 +498,16 @@ not yet tried one by one on real machines):
 | Linux | GTK `transient_for` the parent | `gtk_window_set_modal`: GTK blocks input to every other window of the app, not only the parent. Under Wayland, the compositor decides window positions |
 
 Child windows open centered over their parent and cannot be minimized.
+
+A top-level window has no `Parent` in MyGo and can be minimized (read in
+the MyGo v0.10.0 backend code, not tried on real machines): on Windows it
+has no owner, so it is not kept above the main window, has a taskbar
+button of its own, and stays where it is when the main window is
+minimized; on macOS it is an `NSWindow` that MyGo neither orders above
+the main window nor hides with it, and it minimizes into the Dock; on
+Linux it is not `transient_for` any window. It still
+opens centered over the main window, except under Wayland.
+`Platform.FocusWindow` restores a minimized window before focusing it.
 
 ## Adding an options page
 

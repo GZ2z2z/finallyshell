@@ -77,8 +77,15 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	})
 }
 
+// secondaryWindowOptions are the options a secondary window opens with,
+// over parent, whose bounds are given. It is centered over the parent, as
+// dialogs are, rather than on the screen; a sheet (Modal on macOS) and
+// Wayland place it themselves. A window owned by its parent stays above
+// it, closes with it and cannot be minimized, as a dialog. A top-level
+// window is beside the main one, not above it: it has no owner, is not
+// modal and can be minimized, and whichever window is clicked comes to
+// the front.
 func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds mygo.Rectangle) mygo.WindowOptions {
-	// Center over the parent. A sheet on macOS and Wayland place themselves.
 	opts := mygo.WindowOptions{
 		Title:          spec.Title(),
 		Width:          spec.Width,
@@ -89,7 +96,7 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 		X:              bounds.X + (bounds.Width-spec.Width)/2,
 		Y:              bounds.Y + (bounds.Height-spec.Height)/2,
 	}
-	if !spec.Independent && !spec.TopLevel {
+	if !spec.TopLevel {
 		opts.Parent = parent
 		opts.Modal = spec.Modal
 		opts.DisableMinimize = true
@@ -109,11 +116,21 @@ func (p *platform) FocusWindow(kind app.WindowKind) {
 		return
 	}
 	if w := p.windows[kind]; w != nil {
-		if w.win.IsMinimized() {
-			w.win.Restore()
-		}
-		w.win.Focus()
+		bringToFront(w.win)
 	}
+}
+
+// bringToFront makes w the key window, out of the taskbar or Dock first
+// when it is minimized, as a top-level window can be.
+func bringToFront(w interface {
+	IsMinimized() bool
+	Restore()
+	Focus()
+}) {
+	if w.IsMinimized() {
+		w.Restore()
+	}
+	w.Focus()
 }
 
 func (p *platform) CloseWindow(kind app.WindowKind) {
@@ -307,7 +324,9 @@ func main() {
 				e.PreventDefault()
 			}
 		})
-		// MyGo closes owned windows first. CloseAll also closes an independent editor.
+		// Its children close with it, before this runs; CloseAll closes
+		// the top-level windows, which have no parent: the file editor
+		// and the panels' windows.
 		plat.win.OnClosed(func() {
 			if plat.tray != nil {
 				plat.tray.Destroy()

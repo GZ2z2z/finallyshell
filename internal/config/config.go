@@ -103,9 +103,6 @@ type Settings struct {
 	NoConfirmClose bool `json:"noConfirmClose,omitempty"`
 	// ConfirmCloseSession asks before closing a connected or connecting SSH session.
 	ConfirmCloseSession bool `json:"confirmCloseSession,omitempty"`
-	// IndependentFileEditor opens the file editor as a minimizable window
-	// that can go behind the main window. By default it stays above it.
-	IndependentFileEditor bool `json:"independentFileEditor,omitempty"`
 	// KeepAliveSeconds is the seconds between the keepalives sent on
 	// each connection: 0, as a file without it reads, for
 	// DefaultKeepAliveSeconds, and KeepAliveOff (any negative number)
