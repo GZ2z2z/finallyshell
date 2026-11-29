@@ -24,7 +24,7 @@ pull requests) are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and
 
 ## Running
 
-Finallyshell needs Go 1.27.3 or later. The UI is
+Finallyshell needs Go 1.27.4 or later. The UI is
 [MyGo](https://github.com/egoist/mygo)'s native UI, and the terminal is
 MyGo's terminal plugin, built on libghostty-vt, which is loaded at run
 time, so no cgo is needed.

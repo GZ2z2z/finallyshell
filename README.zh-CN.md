@@ -206,7 +206,7 @@ locale 不是 UTF-8 的服务器也能用：终端可以转换 GBK、GB18030、B
 
 ## 从源码构建
 
-需要 Go 1.27.3 或更新的版本。
+需要 Go 1.27.4 或更新的版本。
 
 ```bash
 git clone https://github.com/TooonyChen/finallyshell.git

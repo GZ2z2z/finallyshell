@@ -206,7 +206,7 @@ The defaults follow FinalShell; the panes' follow Ghostty on macOS and Windows T
 
 ## Build from source
 
-You need Go 1.27.3 or later.
+You need Go 1.27.4 or later.
 
 ```bash
 git clone https://github.com/TooonyChen/finallyshell.git
