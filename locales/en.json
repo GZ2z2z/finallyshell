@@ -1447,6 +1447,7 @@
       }
     }
   },
+  "quickTooltipMore": "Right-click and choose Edit… to see the full command.",
   "quickSend": "Send",
   "quickPutInBar": "Put in the command bar",
   "quickEdit": "Edit…",
