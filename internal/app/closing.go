@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"finallyshell/locales"
@@ -15,17 +16,19 @@ type Confirmation struct {
 	OK, Cancel string
 }
 
-func (a *App) needsCloseSessionConfirmation(s *Session) bool {
+// confirmsClose tells whether closing s asks first: an SSH session that is
+// connected or connecting, with "Confirm before closing SSH sessions" on.
+func (a *App) confirmsClose(s *Session) bool {
 	return a.settings.ConfirmCloseSession && s.Host != nil && !s.isLocal() &&
 		(s.status == statusConnected || s.status == statusConnecting)
 }
 
 func (a *App) requestCloseSession(s *Session) {
-	if !a.needsCloseSessionConfirmation(s) {
+	if !a.confirmsClose(s) {
 		a.closeSession(s)
 		return
 	}
-	a.confirmSessionClose(Confirmation{
+	a.confirmClose(Confirmation{
 		Title:   locales.AppTitle(),
 		Message: locales.ConfirmCloseSessionTitle(s.label()),
 		Detail:  locales.ConfirmCloseSessionNote(),
@@ -34,7 +37,37 @@ func (a *App) requestCloseSession(s *Session) {
 	}, func() { a.closeSession(s) })
 }
 
-func (a *App) confirmSessionClose(q Confirmation, closeSessions func()) {
+// requestCloseAllSessions closes every row of the session list, as "Close
+// all" in the menu of its blank area asks: sessions, local terminals, new
+// tabs and panel windows, each as closeSession closes it. The app stays
+// open; CloseAll is the one that ends it. It asks once, not per session,
+// when any of them would ask on its own, and then closes the rows there
+// were when it asked: a tab opened while the question is up stays.
+func (a *App) requestCloseAllSessions() {
+	rows := slices.Clone(a.sessions)
+	closeRows := func() {
+		// A session takes its panel row along, and one closed in the
+		// meantime is gone: closeSession passes over both.
+		for _, s := range rows {
+			a.closeSession(s)
+		}
+	}
+	if !slices.ContainsFunc(rows, a.confirmsClose) {
+		closeRows()
+		return
+	}
+	a.confirmClose(Confirmation{
+		Title:   locales.AppTitle(),
+		Message: locales.ConfirmCloseAllSessionsTitle(),
+		Detail:  locales.ConfirmCloseAllSessionsNote(),
+		OK:      locales.CloseAllSessions(),
+		Cancel:  locales.Cancel(),
+	}, closeRows)
+}
+
+// confirmClose asks q and runs do if the user says yes. One question at a
+// time: a close asked for while one is up is dropped.
+func (a *App) confirmClose(q Confirmation, do func()) {
 	if a.askingCloseSession {
 		return
 	}
@@ -44,7 +77,7 @@ func (a *App) confirmSessionClose(q Confirmation, closeSessions func()) {
 		a.post(func() {
 			a.askingCloseSession = false
 			if yes {
-				closeSessions()
+				do()
 			}
 		})
 	}()

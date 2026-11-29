@@ -225,23 +225,32 @@ func (a *App) sessionPanel(c *ui.Context) {
 		// A row asks to close its session, which closes once the list is
 		// built: closing it in the row would leave the rows after it to
 		// build with fewer sessions than the list was given.
-		var closing func()
-		closeGroup := func(keep *Session) { closing = func() { a.closeSessionGroup(keep) } }
+		// The same goes for "Close all", in the menu of the list's blank
+		// area: a row has its own menu, so a right click on one never
+		// shows this one.
+		var closing *Session
+		closeAll := false
+		from := a.active
 		ui.List(c, &a.sessList, len(a.sessions), func(i int) {
-			s := a.sessions[i]
-			if a.sessionRow(c, s, i == a.active, closeGroup) {
-				closing = func() { a.requestCloseSession(s) }
+			if a.sessionRow(c, a.sessions[i], i == a.active) {
+				closing = a.sessions[i]
 			}
 		}).Grow(1).Padding(0, 4, 4, 4).ContextMenu(func(m *ui.Menu) {
-			a.sessionGroupMenu(m, nil, closeGroup)
+			if m.Item(locales.CloseAllSessions()).Danger().Disabled(len(a.sessions) == 0).Chosen() {
+				closeAll = true
+			}
 		}).Children(func() {
 			if len(a.sessions) == 0 {
 				widgets.Muted(c, locales.NoSessions()).Padding(8, 10)
 			}
 		})
+		a.leavePanelRow(from) // the keys move over a panel row
 		a.renameKey(c)
-		if closing != nil {
-			closing()
+		switch {
+		case closeAll:
+			a.requestCloseAllSessions()
+		case closing != nil:
+			a.requestCloseSession(closing)
 		}
 	})
 }
@@ -259,9 +268,9 @@ func (a *App) sessionCount() int {
 }
 
 // sessionRow is the tab of s. It reports whether the user closed it.
-func (a *App) sessionRow(c *ui.Context, s *Session, active bool, closeGroup func(*Session)) (closed bool) {
+func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 	if s.isPanelTab() {
-		return a.panelRow(c, s, active, closeGroup)
+		return a.panelRow(c, s)
 	}
 	row := ui.Row(c).Gap(8).Padding(5, 4, 5, 8).Radius(5)
 	hovered := row.Hovered()
@@ -270,7 +279,6 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool, closeGroup func
 			if m.Item(locales.Close()).Danger().Chosen() {
 				closed = true
 			}
-			a.sessionGroupMenu(m, s, closeGroup)
 		})
 		row.Children(func() {
 			// As wide as a status dot, so that the names line up.
@@ -306,7 +314,6 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool, closeGroup func
 		if m.Item(locales.Close()).Danger().Chosen() {
 			closed = true
 		}
-		a.sessionGroupMenu(m, s, closeGroup)
 	})
 	// RowDoubleClicked, not DoubleClicked: that makes this row clickable,
 	// and the press goes to the innermost clickable element, so the

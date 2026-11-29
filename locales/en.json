@@ -110,10 +110,8 @@
   "close": "Close",
   "closeSession": "Close session",
   "closeAllSessions": "Close all",
-  "closeOtherSessions": "Close others",
   "confirmCloseAllSessionsTitle": "Close all sessions?",
-  "confirmCloseOtherSessionsTitle": "Close the other sessions?",
-  "confirmCloseSessionGroupNote": "This will end the selected sessions and cancel any active file transfers.",
+  "confirmCloseAllSessionsNote": "This will end every session and cancel any active file transfers.",
   "statusConnecting": "Connecting…",
   "statusFailed": "Connection failed",
   "statusDisconnected": "Disconnected",
@@ -708,6 +706,7 @@
   },
   "editorEncoding": "Encoding",
   "editorLineEndings": "Line endings",
+  "editorMixedEndings": "Mixed",
   "editorUnsavedTitle": "Save the changes to {name}?",
   "editorUnsavedFiles": "{count, plural, one {Save the changes to # file?} other {Save the changes to # files?}}",
   "@editorUnsavedFiles": {
@@ -1426,8 +1425,10 @@
   "optionGeoOnlineNote": "Addresses the downloaded data has no city or ISP for are sent to ip-api.com, a third party (to ip.sb while ip-api.com is busy). The free ip-api.com service is unencrypted (HTTP) and for non-commercial use only. Answers are kept for 30 days; private and LAN addresses are never sent.",
   "optionTraceHeading": "Trace route",
   "optionTraceNote": "Trace Route runs NextTrace on the server (nexttrace --traceroute --raw), which locates the hops with its own service and shows each as it arrives. When NextTrace is not installed, traceroute or tracepath is used, with the downloaded location data. The app never installs anything on the server.",
-  "openPanelTab": "Open in its own tab",
-  "backToTerminal": "Back to terminal",
+  "maximizePanel": "Maximize panel",
+  "restorePanel": "Restore panel",
+  "openPanelWindow": "Open in new window",
+  "showPanelWindow": "Show window",
   "hidePanel": "Hide panel",
   "showPanel": "Show panel",
   "movePanelRight": "Move panel to right side",
@@ -1452,6 +1453,7 @@
       }
     }
   },
+  "quickTooltipMore": "Right-click and choose Edit… to see the full command.",
   "quickSend": "Send",
   "quickPutInBar": "Put in the command bar",
   "quickEdit": "Edit…",
@@ -1669,5 +1671,7 @@
   "errAgentNoAddress": "No SSH agent: SSH_AUTH_SOCK is not set. Enter the agent's address in Options › General.",
   "errAgentNoKeys": "The SSH agent at {addr} has no keys",
   "errAgentRefused": "The server refused every key in the SSH agent",
-  "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}"
+  "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}",
+  "connectSelected": "Connect Selected",
+  "connectSelectedBody": "Open a session to each selected connection?"
 }
