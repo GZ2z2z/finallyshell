@@ -220,13 +220,25 @@ func TestSSHRestoreHistory(t *testing.T) {
 			if strings.Index(after, "new prompt") <= strings.Index(after, "old prompt") {
 				t.Fatalf("server output preceded history: %q", after)
 			}
+			// The terminal tells its connection the size from a goroutine,
+			// so the size reaches the transport some time after Resize.
+			deadline := time.Now().Add(5 * time.Second)
+			for {
+				server.mu.Lock()
+				size := server.size
+				server.mu.Unlock()
+				if size == [2]int{12, 6} {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("transport did not resize: %v", size)
+				}
+				time.Sleep(time.Millisecond)
+			}
 			server.mu.Lock()
 			defer server.mu.Unlock()
 			if strings.Contains(server.input.String(), "old prompt") || strings.Contains(server.input.String(), "中文") {
 				t.Fatalf("history sent to SSH stdin: %q", server.input.String())
-			}
-			if server.size != [2]int{12, 6} {
-				t.Fatalf("transport did not resize: %v", server.size)
 			}
 		})
 	}
