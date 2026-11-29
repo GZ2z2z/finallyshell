@@ -826,8 +826,29 @@ func TestQuickCommandsFitNarrowPanel(t *testing.T) {
 			if previews["mem"] || previews["fail2ban"] || !previews["sb"] || !previews["disk"] {
 				t.Errorf("300 wide: gray lines %v", previews)
 			}
-			// "清理日志" fits beside "3 行"; "Clean logs" does not beside "3 lines".
-			if badges["clean"] != (lang != "en") || badges["deploy"] {
+			// A short script keeps its count of lines only where its name
+			// fits beside it, which is the font's to say: "清理日志" fits
+			// beside "3 行" with one CJK font and not with a wider one. So
+			// the room is measured here as the button measures it, and
+			// the count is expected on the side of it the name falls on,
+			// unless it is within a few DIPs of the edge.
+			th := lightTheme
+			width := func(s string, size float32) float32 {
+				w, _ := ui.ShapeText(s, ui.Font{Family: th.Font, Size: size}, 0).Size()
+				return w
+			}
+			clean, _ := tt.AccessByRole(ui.RoleButton, cmds["clean"].Title())
+			limit := float32(narrow) - clean.Bounds.X - 8 // to the row's padding at the panel's edge
+			lines := len(config.QuickCommandLines(cmds["clean"].Text))
+			needs := 2*(th.Space(3.5)+1) + width(cmds["clean"].Title(), th.FontSize) + th.Space(1.5) +
+				width(locales.QuickLines(lines), 11) + 2*(4+1)
+			switch {
+			case needs < limit-12 && !badges["clean"]:
+				t.Errorf("300 wide: no count of lines though the name and it take %v of %v", needs, limit)
+			case needs > limit+2 && badges["clean"]:
+				t.Errorf("300 wide: a count of lines though the name and it take %v of %v", needs, limit)
+			}
+			if badges["deploy"] {
 				t.Errorf("300 wide: counts of lines %v: only a name that fits keeps its", badges)
 			}
 			if b, _ := tt.AccessByRole(ui.RoleButton, cmds["deploy"].Title()); !tt.HasText(cmds["deploy"].Title()) || b.Bounds.W > 130 {
