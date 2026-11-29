@@ -5238,6 +5238,16 @@ func (msgs Messages) EditorLineEndings() string {
 	return Catalog.Format(msgs.locale, "editorLineEndings", nil)
 }
 
+// EditorMixedEndings says "Mixed"
+// in the language the app shows.
+func EditorMixedEndings() string { return In(i18n.Locale()).EditorMixedEndings() }
+
+// EditorMixedEndings says "Mixed"
+// in the language of msgs.
+func (msgs Messages) EditorMixedEndings() string {
+	return Catalog.Format(msgs.locale, "editorMixedEndings", nil)
+}
+
 // EditorUnsavedTitle says "Save the changes to {name}?"
 // in the language the app shows.
 func EditorUnsavedTitle(name string) string { return In(i18n.Locale()).EditorUnsavedTitle(name) }
@@ -8734,24 +8744,44 @@ func (msgs Messages) OptionTraceNote() string {
 	return Catalog.Format(msgs.locale, "optionTraceNote", nil)
 }
 
-// OpenPanelTab says "Open in its own tab"
+// MaximizePanel says "Maximize panel"
 // in the language the app shows.
-func OpenPanelTab() string { return In(i18n.Locale()).OpenPanelTab() }
+func MaximizePanel() string { return In(i18n.Locale()).MaximizePanel() }
 
-// OpenPanelTab says "Open in its own tab"
+// MaximizePanel says "Maximize panel"
 // in the language of msgs.
-func (msgs Messages) OpenPanelTab() string {
-	return Catalog.Format(msgs.locale, "openPanelTab", nil)
+func (msgs Messages) MaximizePanel() string {
+	return Catalog.Format(msgs.locale, "maximizePanel", nil)
 }
 
-// BackToTerminal says "Back to terminal"
+// RestorePanel says "Restore panel"
 // in the language the app shows.
-func BackToTerminal() string { return In(i18n.Locale()).BackToTerminal() }
+func RestorePanel() string { return In(i18n.Locale()).RestorePanel() }
 
-// BackToTerminal says "Back to terminal"
+// RestorePanel says "Restore panel"
 // in the language of msgs.
-func (msgs Messages) BackToTerminal() string {
-	return Catalog.Format(msgs.locale, "backToTerminal", nil)
+func (msgs Messages) RestorePanel() string {
+	return Catalog.Format(msgs.locale, "restorePanel", nil)
+}
+
+// OpenPanelWindow says "Open in new window"
+// in the language the app shows.
+func OpenPanelWindow() string { return In(i18n.Locale()).OpenPanelWindow() }
+
+// OpenPanelWindow says "Open in new window"
+// in the language of msgs.
+func (msgs Messages) OpenPanelWindow() string {
+	return Catalog.Format(msgs.locale, "openPanelWindow", nil)
+}
+
+// ShowPanelWindow says "Show window"
+// in the language the app shows.
+func ShowPanelWindow() string { return In(i18n.Locale()).ShowPanelWindow() }
+
+// ShowPanelWindow says "Show window"
+// in the language of msgs.
+func (msgs Messages) ShowPanelWindow() string {
+	return Catalog.Format(msgs.locale, "showPanelWindow", nil)
 }
 
 // HidePanel says "Hide panel"
@@ -8924,6 +8954,16 @@ func QuickLines(count int) string { return In(i18n.Locale()).QuickLines(count) }
 // in the language of msgs.
 func (msgs Messages) QuickLines(count int) string {
 	return Catalog.Format(msgs.locale, "quickLines", map[string]any{"count": count})
+}
+
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language the app shows.
+func QuickTooltipMore() string { return In(i18n.Locale()).QuickTooltipMore() }
+
+// QuickTooltipMore says "Right-click and choose Edit… to see the full command."
+// in the language of msgs.
+func (msgs Messages) QuickTooltipMore() string {
+	return Catalog.Format(msgs.locale, "quickTooltipMore", nil)
 }
 
 // QuickSend says "Send"
@@ -10062,4 +10102,24 @@ func ErrAgentSign(error string) string { return In(i18n.Locale()).ErrAgentSign(e
 // in the language of msgs.
 func (msgs Messages) ErrAgentSign(error string) string {
 	return Catalog.Format(msgs.locale, "errAgentSign", map[string]any{"error": error})
+}
+
+// ConnectSelected says "Connect Selected"
+// in the language the app shows.
+func ConnectSelected() string { return In(i18n.Locale()).ConnectSelected() }
+
+// ConnectSelected says "Connect Selected"
+// in the language of msgs.
+func (msgs Messages) ConnectSelected() string {
+	return Catalog.Format(msgs.locale, "connectSelected", nil)
+}
+
+// ConnectSelectedBody says "Open a session to each selected connection?"
+// in the language the app shows.
+func ConnectSelectedBody() string { return In(i18n.Locale()).ConnectSelectedBody() }
+
+// ConnectSelectedBody says "Open a session to each selected connection?"
+// in the language of msgs.
+func (msgs Messages) ConnectSelectedBody() string {
+	return Catalog.Format(msgs.locale, "connectSelectedBody", nil)
 }

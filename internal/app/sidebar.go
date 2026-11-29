@@ -226,6 +226,7 @@ func (a *App) sessionPanel(c *ui.Context) {
 		// built: closing it in the row would leave the rows after it to
 		// build with fewer sessions than the list was given.
 		var closing *Session
+		from := a.active
 		ui.List(c, &a.sessList, len(a.sessions), func(i int) {
 			if a.sessionRow(c, a.sessions[i], i == a.active) {
 				closing = a.sessions[i]
@@ -235,6 +236,7 @@ func (a *App) sessionPanel(c *ui.Context) {
 				widgets.Muted(c, locales.NoSessions()).Padding(8, 10)
 			}
 		})
+		a.leavePanelRow(from) // the keys move over a panel row
 		a.renameKey(c)
 		if closing != nil {
 			a.requestCloseSession(closing)
@@ -257,7 +259,7 @@ func (a *App) sessionCount() int {
 // sessionRow is the tab of s. It reports whether the user closed it.
 func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 	if s.isPanelTab() {
-		return a.panelRow(c, s, active)
+		return a.panelRow(c, s)
 	}
 	row := ui.Row(c).Gap(8).Padding(5, 4, 5, 8).Radius(5)
 	hovered := row.Hovered()

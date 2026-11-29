@@ -2,6 +2,32 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.5.0
+
+### English
+
+- Log in with an SSH agent: choose "SSH agent" as a connection's authentication and the login signs with the keys your agent holds (Bitwarden, 1Password, KeePassXC, ssh-agent, the Windows OpenSSH agent), tried in turn, with no key file or password. Jump hosts can use it too. Set the agent's address in Options › General › "SSH agent address"; empty uses `SSH_AUTH_SOCK`, or the OpenSSH agent on Windows. "Check" there and in the connection editor lists the agent's keys.
+- Change file permissions over SFTP: "Change permissions…" in the context menu of the file table and the folder tree opens a dialog with Read, Write and Execute for Owner, Group and Others.
+- New option "Confirm before closing SSH sessions" in Options › General › Tabs and window, off by default: closing a tab asks first while its SSH session is connected or connecting.
+- Reconnecting a session keeps the terminal's earlier output and scrollback, in the tab and in each split pane; the new shell's output follows below.
+- Ctrl+I, Ctrl+M and Ctrl+[ in the terminal send Tab, Enter and Esc again, as shells and editors such as Vim expect.
+- macOS: the command bar's history opens with Cmd+Shift+H; Option+H typed a character instead.
+- Intel Macs draw with the GPU again, which makes the window smoother.
+- Downloading a folder as an archive works from servers running macOS.
+- A quick command's button keeps its name readable: the gray command preview takes only the room that is left, and the tooltip shows the name above the whole command.
+
+### 简体中文
+
+- 支持用 SSH Agent 登录：连接的认证方式选“SSH Agent”，登录时用 agent 里的私钥签名（Bitwarden、1Password、KeePassXC、ssh-agent、Windows 的 OpenSSH agent），依次尝试，不需要私钥文件和密码。跳板机也可以用。agent 的地址在“选项 › 常规 › SSH Agent 地址”里填写；留空就读 `SSH_AUTH_SOCK`，Windows 上用 OpenSSH 的 agent。那里和连接编辑器里的“检测”会列出 agent 里的私钥。
+- 可以通过 SFTP 修改文件权限：文件列表和文件夹树的右键菜单新增“修改权限…”，在对话框里勾选所有者、组和其他的读取、写入、执行。
+- “选项 › 常规 › 标签和窗口”新增“关闭 SSH 会话前确认”，默认关闭：打开后，SSH 会话已连接或正在连接时，关闭标签会先询问。
+- 重新连接会话时，终端之前的输出和回滚内容都会保留，标签和每个分屏都是；新 shell 的输出接在下面。
+- 终端里的 Ctrl+I、Ctrl+M 和 Ctrl+[ 重新发送 Tab、回车和 Esc，和 shell、Vim 等编辑器预期的一致。
+- macOS：命令栏的历史列表改用 Cmd+Shift+H 打开；原来的 Option+H 只会输入一个字符。
+- Intel Mac 重新使用 GPU 绘制，窗口更流畅。
+- 从运行 macOS 的服务器把文件夹打包下载，现在可以正常完成。
+- 快捷命令的按钮优先显示名称：灰色的命令预览只占剩下的位置，悬停提示在完整命令上方显示名称。
+
 ## 0.4.0
 
 ### English
