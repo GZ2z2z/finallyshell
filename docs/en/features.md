@@ -1541,12 +1541,22 @@ Read, Write and Execute for the owner, group and others, then choose OK
 to save over SFTP. The dialog edits one file or folder at a time, keeps
 special mode bits, and leaves symbolic links and folder contents alone.
 
-Delete always asks first. A folder is deleted with everything in it. Links
+Regular Delete always asks first. A folder is deleted with everything in it. Links
 are never followed: deleting a link to a folder removes the link, not the
-folder it points to. Up to 16 files of a folder are removed at the same
-time, so large folders don't wait for each round trip. Canceling the
-dialog stops a delete that is still running; what was already removed
-stays removed.
+folder it points to. Regular Delete uses SFTP and removes up to 16 files
+of a folder at the same time. Canceling the dialog stops a delete that is
+still running; what was already removed stays removed.
+
+**Options › File manager › Enable Fast Delete (rm)** turns **Delete** in
+the file table and folder tree into a submenu with **Regular Delete** and
+**Fast Delete (rm)**. The setting is off by default. Fast Delete runs
+`rm -rf` in batches over one SSH session, avoiding per-file SFTP round
+trips. The server must allow SSH command execution, provide `xargs -0`,
+`sh` and `rm`, and expose the same paths to the shell and SFTP.
+**Confirm before fast deletion** is checked by default. Clear it to start
+as soon as you choose the menu item. The dialog shows any command error.
+On older SSH servers, such as OpenSSH before 7.9, deletion may continue
+after you select Cancel.
 
 After a change the folder is listed again and a renamed or new item is
 chosen in the table. When the current folder, or one it is in, is

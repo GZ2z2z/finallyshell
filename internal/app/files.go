@@ -309,7 +309,12 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 	}, func(dir string) {
 		row := ui.Row(c).Gap(5).Grow(1).Radius(4)
 		a.dropZone(row, s, dir)
-		row.ContextMenu(func(m *ui.Menu) { a.treeMenu(c, m, s, dir) })
+		menu := func(m *ui.Menu) { a.treeMenu(c, m, s, dir) }
+		if a.settings.SFTPQuickDelete {
+			row.PopoverMenu(menu)
+		} else {
+			row.ContextMenu(menu)
+		}
 		row.Children(func() {
 			name := path.Base(dir)
 			// "/" is a folder like any other, not a workspace's root,
@@ -403,9 +408,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			a.askRename(s, path.Join(f.cwd, e.Name), e.IsDir())
 		}
 		if del && f.chosen.Len() > 0 {
-			a.askDeleteChosen(s)
+			a.deleteChosen(s, false)
 		}
-		t.ContextMenu(func(m *ui.Menu) {
+		menu := func(m *ui.Menu) {
 			names := f.chosenNames()
 			if e, ok := f.entry(names); ok && editable(e) {
 				if m.Item(locales.Edit()).Chosen() {
@@ -432,9 +437,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			if m.Item(locales.ChangePermissions()).Disabled(!canChmod).Chosen() && canChmod {
 				a.askFilePermissions(s, path.Join(f.cwd, e.Name))
 			}
-			if m.Item(locales.Delete()).Shortcut(0, ui.KeyDelete).Disabled(len(names) == 0).Chosen() && len(names) > 0 {
-				a.askDeleteChosen(s)
-			}
+			a.fileDeleteMenu(m, s, len(names) > 0, true, func(quick bool) {
+				a.deleteChosen(s, quick)
+			})
 			m.Separator()
 			if m.Item(locales.Refresh()).Chosen() {
 				a.openDir(s, f.cwd)
@@ -442,7 +447,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			if len(names) == 1 && m.Item(locales.CopyPath()).Chosen() {
 				c.WriteClipboard(path.Join(f.cwd, names[0]))
 			}
-		})
+		}
+		if a.settings.SFTPQuickDelete {
+			// Use the same style as the tree and show the shortcut on the submenu row.
+			t.PopoverMenu(menu)
+		} else {
+			t.ContextMenu(menu)
+		}
 		if over {
 			ui.Text(c, locales.DropToUpload(f.cwd)).Padding(6, 12).Radius(6).
 				Background(theme.Accent).TextColor(theme.AccentText).
