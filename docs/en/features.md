@@ -1578,6 +1578,12 @@ With "Ask where to save each download" checked on the Transfers page, the
 download button always asks for the location first with the system's
 folder chooser.
 
+To paste remote files or folders into a local file manager, select them
+in the file table and choose **Copy to Clipboard**, or press Cmd+C
+(Ctrl+C on Windows and Linux) with the table focused. Follow the copy
+in the transfer queue and paste when it finishes. The app keeps the
+temporary copies until the next successful copy or until you quit.
+
 ### Archive transfer
 
 A folder of many small files is slow over SFTP, which takes several round

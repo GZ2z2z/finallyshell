@@ -410,6 +410,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 		if del && f.chosen.Len() > 0 {
 			a.deleteChosen(s, false)
 		}
+		if f.table.Shortcut(c, ui.Cmd, ui.KeyC) && !c.ShortcutRepeated() {
+			a.copyRemoteFiles(s, f.chosenNames())
+		}
 		menu := func(m *ui.Menu) {
 			names := f.chosenNames()
 			if e, ok := f.entry(names); ok && editable(e) {
@@ -443,6 +446,10 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			m.Separator()
 			if m.Item(locales.Refresh()).Chosen() {
 				a.openDir(s, f.cwd)
+			}
+			canCopy := s.sftp != nil && f.cwd != "" && len(names) > 0
+			if m.Item(locales.CopyToClipboard()).Shortcut(ui.Cmd, ui.KeyC).Disabled(!canCopy).Chosen() {
+				a.copyRemoteFiles(s, names)
 			}
 			if len(names) == 1 && m.Item(locales.CopyPath()).Chosen() {
 				c.WriteClipboard(path.Join(f.cwd, names[0]))

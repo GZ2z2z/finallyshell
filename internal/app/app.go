@@ -16,6 +16,7 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -70,6 +71,7 @@ type Platform interface {
 	// TempDir is a folder of the app's for the copies of remote files it
 	// opens with other apps.
 	TempDir() string
+	WriteClipboardData(transfer.Data) error
 	// SetLocale shows the language of tag, or the system's for "".
 	SetLocale(tag string)
 	// Languages are the languages the app is written in.
@@ -571,6 +573,7 @@ func (a *App) CloseAll() {
 		a.transfers.cancelSession(s)
 		s.disconnect()
 	}
+	a.closeClipboardCopies()
 }
 
 // moveSessions moves the rows dragged before the row to, as the list

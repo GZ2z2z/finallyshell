@@ -1132,6 +1132,38 @@ func (msgs Messages) CopyPath() string {
 	return Catalog.Format(msgs.locale, "copyPath", nil)
 }
 
+// CopyToClipboard says "Copy to Clipboard"
+// in the language the app shows.
+func CopyToClipboard() string { return In(i18n.Locale()).CopyToClipboard() }
+
+// CopyToClipboard says "Copy to Clipboard"
+// in the language of msgs.
+func (msgs Messages) CopyToClipboard() string {
+	return Catalog.Format(msgs.locale, "copyToClipboard", nil)
+}
+
+// FileCopyClipboardError says "Could not write to the clipboard: {error}"
+// in the language the app shows.
+func FileCopyClipboardError(error string) string {
+	return In(i18n.Locale()).FileCopyClipboardError(error)
+}
+
+// FileCopyClipboardError says "Could not write to the clipboard: {error}"
+// in the language of msgs.
+func (msgs Messages) FileCopyClipboardError(error string) string {
+	return Catalog.Format(msgs.locale, "fileCopyClipboardError", map[string]any{"error": error})
+}
+
+// FileCopyUnsupported says "Cannot copy this type of remote file: {path}"
+// in the language the app shows.
+func FileCopyUnsupported(path string) string { return In(i18n.Locale()).FileCopyUnsupported(path) }
+
+// FileCopyUnsupported says "Cannot copy this type of remote file: {path}"
+// in the language of msgs.
+func (msgs Messages) FileCopyUnsupported(path string) string {
+	return Catalog.Format(msgs.locale, "fileCopyUnsupported", map[string]any{"path": path})
+}
+
 // SftpUnavailable says "SFTP unavailable: {error}"
 // in the language the app shows.
 func SftpUnavailable(error string) string { return In(i18n.Locale()).SftpUnavailable(error) }

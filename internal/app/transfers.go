@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"finallyshell/internal/icons"
@@ -57,6 +58,9 @@ type transferJob struct {
 	current string                // the file an archive transfer is at
 	skipped remotefs.SkippedLinks // the links an archive download did not make
 
+	copyID  uint64 // nonzero for a copy to the file clipboard
+	copyDir string // private directory while the copy is in flight
+
 	state      transferState
 	err        error
 	done       int64
@@ -88,6 +92,11 @@ type transferQueue struct {
 
 	popover downloadsPopover // the file panel's Downloads popover (downloads.go)
 	shown   taskbarState     // what the app's icon shows of them
+
+	clipboardID   uint64         // latest user request across all sessions
+	clipboardRoot string         // private directory for all copy attempts this run
+	clipboardDir  string         // directory backing the last successful copy
+	clipboardIO   sync.WaitGroup // staging and removal on worker goroutines
 }
 
 func (q *transferQueue) init() {}
@@ -267,6 +276,15 @@ func (a *App) pump() {
 
 func (a *App) run(t *transferJob) {
 	q := &a.transfers
+	if t.copyID != 0 {
+		dir, err := q.newClipboardDir()
+		if err != nil {
+			t.state, t.err = transferFailed, err
+			return
+		}
+		t.copyDir = dir
+		q.clipboardIO.Add(1)
+	}
 	q.running++
 	t.state = transferRunning
 	t.sampleAt = time.Now()
@@ -284,8 +302,20 @@ func (a *App) run(t *transferJob) {
 		}
 	}
 	go func() {
-		local, skipped, err := a.transfer(ctx, t, report)
+		var local string
+		var skipped remotefs.SkippedLinks
+		var paths []string
+		var err error
+		if t.copyID != 0 {
+			paths, err = a.stageClipboardCopy(ctx, t, report)
+			q.clipboardIO.Done()
+		} else {
+			local, skipped, err = a.transfer(ctx, t, report)
+		}
 		a.post(func() {
+			if t.copyID != 0 {
+				err = a.finishClipboardCopy(ctx, t, paths, err)
+			}
 			cancel()
 			q.running--
 			t.current = ""
@@ -428,11 +458,15 @@ func (a *App) transferRow(c *ui.Context, t *transferJob) {
 		if t.archive {
 			dirLabel = t.archiveLabel()
 		}
+		detail := dirLabel + " → " + dest
+		if t.copyID != 0 {
+			detail = locales.CopyToClipboard() + " · " + t.sess.label()
+		}
 		ui.Icon(c, ic).FontSize(16).TextColor(theme.TextMuted)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 			ui.Row(c).Gap(8).Children(func() {
 				ui.Text(c, t.name()).SingleLine().Shrink(1).MinWidth(0)
-				widgets.Muted(c, dirLabel+" → "+dest).FontSize(11.5).SingleLine().Grow(1).MinWidth(0)
+				widgets.Muted(c, detail).FontSize(11.5).SingleLine().Grow(1).MinWidth(0)
 			})
 			switch t.state {
 			case transferWaiting:

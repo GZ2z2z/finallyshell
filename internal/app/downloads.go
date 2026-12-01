@@ -166,6 +166,9 @@ func (a *App) retry(t *transferJob) {
 	t.state, t.err, t.local, t.cancel, t.current = transferWaiting, nil, "", nil, ""
 	t.skipped = remotefs.SkippedLinks{}
 	t.done, t.total, t.speed, t.sampleDone = 0, -1, 0, 0
+	if t.copyID != 0 {
+		t.copyID = q.nextClipboardCopy()
+	}
 	q.jobs = append(q.jobs, t)
 	a.pump()
 	a.showTransfers()

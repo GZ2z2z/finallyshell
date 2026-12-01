@@ -106,7 +106,13 @@ func (t *transferJob) currentLine(c *ui.Context) {
 func transferErrorText(err error) string {
 	var bad *remotefs.WindowsNameError
 	var damaged *remotefs.DamagedArchiveError
+	var unsupported *remotefs.UnsupportedFileError
+	var clipboard clipboardWriteError
 	switch {
+	case errors.As(err, &clipboard):
+		return locales.FileCopyClipboardError(clipboard.err.Error())
+	case errors.As(err, &unsupported):
+		return locales.FileCopyUnsupported(unsupported.Path)
 	case errors.As(err, &damaged):
 		return locales.ArchiveDamaged(damaged.Err.Error())
 	case errors.As(err, &bad):
