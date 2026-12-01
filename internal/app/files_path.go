@@ -154,6 +154,9 @@ func (a *App) fileBreadcrumbs(c *ui.Context, s *Session) {
 			if b.Hovered() {
 				b.Background(theme.Text.Alpha(0.07))
 			}
+			if a.moveTarget(b, s, item.dir) {
+				moveHighlight(b)
+			}
 			b.Children(func() { label().TextColor(theme.TextMuted) })
 			if b.Clicked() {
 				a.openDir(s, item.dir)

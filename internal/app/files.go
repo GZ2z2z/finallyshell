@@ -41,6 +41,14 @@ type fileState struct {
 	// file just renamed or made.
 	reveal string
 
+	// moving is set while a move by dragging runs; moveHint is the
+	// folder the rows dragged would go into, as the frame found it, and
+	// moveRow the folder row of the table they are over, which the frame
+	// after shows in all its cells (moveRowShown).
+	moving                bool
+	moveHint              string
+	moveRow, moveRowShown string
+
 	tree     ui.OutlineState[string]
 	treeRow  int
 	subdirs  map[string][]string // the directories in each loaded directory
@@ -244,6 +252,8 @@ func (a *App) filePanel(c *ui.Context) {
 		return
 	}
 	f := &s.files
+	f.moveHint, f.moveRow = "", ""
+	defer a.moveFrameDone(c, f)
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
 		toolbar := ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line)
 		if a.settings.FilePathBreadcrumbs {
@@ -252,7 +262,11 @@ func (a *App) filePanel(c *ui.Context) {
 		toolbar.Children(func() {
 			a.filePathBar(c, s)
 			a.fileSearchField(c, s)
-			if widgets.IconButton(c, "arrow-up", locales.ParentFolder()).Clicked() && f.cwd != "" {
+			up := widgets.IconButton(c, "arrow-up", locales.ParentFolder())
+			if f.cwd != "" && a.moveTarget(up, s, path.Dir(f.cwd)) {
+				moveHighlight(up)
+			}
+			if up.Clicked() && f.cwd != "" {
 				a.openDir(s, path.Dir(f.cwd))
 			}
 			if widgets.IconButton(c, "refresh-cw", locales.Refresh()).Clicked() && f.cwd != "" {
@@ -282,7 +296,7 @@ func (a *App) filePanel(c *ui.Context) {
 			if dl.Clicked() && len(names) > 0 {
 				a.download(s, names, "")
 			}
-			if f.loading {
+			if f.loading || f.moving {
 				ui.Spinner(c)
 			}
 			ui.Box(c).Size(1, 16).Background(colors.line).Margin(0, 4)
@@ -325,6 +339,9 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 	}, func(dir string) {
 		row := ui.Row(c).Gap(5).Grow(1).Radius(4)
 		a.dropZone(row, s, dir)
+		if a.moveTarget(row, s, dir) {
+			moveHighlight(row)
+		}
 		menu := func(m *ui.Menu) { a.treeMenu(c, m, s, dir) }
 		if a.settings.SFTPQuickDelete {
 			row.PopoverMenu(menu)
@@ -360,45 +377,19 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 	f.table.Selection = &f.chosen
 	f.table.Key = func(i int) any { return entries[i].Name }
 	f.table.Label = func(i int) string { return entries[i].Name }
+	f.table.DragRows = a.fileMoveRows(s, entries)
 	zone := ui.Column(c).Fill()
 	a.dropZone(zone, s, f.cwd)
 	over := zone.FileDragOver() && f.cwd != ""
 	zone.Children(func() {
 		t := ui.Table(c, &f.table, fileColumns(), len(entries), func(row, col int) {
 			e := entries[row]
-			switch col {
-			case 0:
-				// A chosen row keeps the table's text color, which shows on
-				// the accent.
-				chosen := f.chosen.Has(e.Name)
-				ui.Row(c).Gap(6).Children(func() {
-					a.entryIcon(c, e)
-					name := ui.Text(c, e.Name).SingleLine()
-					if e.Broken && !chosen {
-						name.TextColor(theme.Danger)
-					}
-					if e.Target != "" {
-						// As ls -l shows it; cut before the name.
-						target := ui.Text(c, "→ "+e.Target).SingleLine().Shrink(1).MinWidth(0)
-						if !chosen {
-							target.TextColor(theme.TextMuted)
-						}
-					}
-				})
-			case 1:
-				// A broken link has no file to measure.
-				if !e.IsDir() && !e.Broken {
-					ui.Text(c, formatSize(e.Size))
-				}
-			case 2:
-				ui.Text(c, entryKind(e)).SingleLine()
-			case 3:
-				ui.Text(c, e.ModTime.Format("2006/01/02 15:04")).SingleLine()
-			case 4:
-				ui.Text(c, e.Mode.Perm().String()).Font("monospace")
-			case 5:
-				ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
+			if e.IsDir() {
+				// A folder, or a link to one, takes rows dropped on it.
+				a.folderCell(c, s, e, col, func() { a.fileCell(c, f, e, col) })
+				return
 			}
+			a.fileCell(c, f, e, col)
 		}).Grow(1)
 		if f.focusTable && f.table.Focus(c) {
 			f.focusTable = false
@@ -484,10 +475,51 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 		} else {
 			t.ContextMenu(menu)
 		}
-		if over {
+		if hint := f.moveHint; hint != "" {
+			ui.Text(c, locales.DropToMove(hint)).Padding(6, 12).Radius(6).
+				Background(theme.Accent).TextColor(theme.AccentText).
+				Attach(ui.AnchorBottom, ui.AnchorBottom).Bottom(12)
+		} else if over {
 			ui.Text(c, locales.DropToUpload(f.cwd)).Padding(6, 12).Radius(6).
 				Background(theme.Accent).TextColor(theme.AccentText).
 				Attach(ui.AnchorBottom, ui.AnchorBottom).Bottom(12)
 		}
 	})
+}
+
+// fileCell builds the cell of e in the column col of the file table.
+func (a *App) fileCell(c *ui.Context, f *fileState, e remotefs.Entry, col int) {
+	switch col {
+	case 0:
+		// A chosen row keeps the table's text color, which shows on
+		// the accent.
+		chosen := f.chosen.Has(e.Name)
+		ui.Row(c).Gap(6).Children(func() {
+			a.entryIcon(c, e)
+			name := ui.Text(c, e.Name).SingleLine()
+			if e.Broken && !chosen {
+				name.TextColor(theme.Danger)
+			}
+			if e.Target != "" {
+				// As ls -l shows it; cut before the name.
+				target := ui.Text(c, "→ "+e.Target).SingleLine().Shrink(1).MinWidth(0)
+				if !chosen {
+					target.TextColor(theme.TextMuted)
+				}
+			}
+		})
+	case 1:
+		// A broken link has no file to measure.
+		if !e.IsDir() && !e.Broken {
+			ui.Text(c, formatSize(e.Size))
+		}
+	case 2:
+		ui.Text(c, entryKind(e)).SingleLine()
+	case 3:
+		ui.Text(c, e.ModTime.Format("2006/01/02 15:04")).SingleLine()
+	case 4:
+		ui.Text(c, e.Mode.Perm().String()).Font("monospace")
+	case 5:
+		ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
+	}
 }
