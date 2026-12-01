@@ -40,6 +40,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
   - [File icon themes](#file-icon-themes)
   - [Symbolic links](#symbolic-links)
   - [File operations](#file-operations)
+  - [Moving by dragging](#moving-by-dragging)
   - [Upload and download](#upload-and-download)
   - [Archive transfer](#archive-transfer)
   - [Transfers tab](#transfers-tab)
@@ -1569,6 +1570,37 @@ After a change the folder is listed again and a renamed or new item is
 chosen in the table. When the current folder, or one it is in, is
 renamed, the panel follows it to its new path; when it is deleted, the
 panel goes to the folder it was in.
+
+### Moving by dragging
+
+Drag a row of the file table onto a folder to move it there on the
+server, with an SFTP rename. Dragging one of the chosen rows moves all
+the chosen rows; dragging a row that isn't chosen moves that row alone.
+With a search open, only the rows it shows are chosen, so only those
+move. A folder takes the rows while they are over it, outlined, and a
+note at the bottom of the table names it:
+
+- a folder row of the table, or a link to a folder, which moves them into
+  the folder it points to, as opening it does;
+- a folder of the folder tree, also one outside the current folder;
+- the up button and the breadcrumbs of the path bar, for the folders above.
+
+A folder never goes into itself or a folder inside it, and a drop on the
+folder the rows are in does nothing. When the folder has an item of the
+same name, the items whose names are free move at once, and the panel
+asks before replacing a file, as an upload does; Cancel leaves both
+files as they were. A folder is never merged with another or replaced by
+a file, and a file never replaces a folder: such an item stays where it
+was. Links move as links. When some items can't be moved (a name taken by
+a folder, permission denied, a server that won't move across disks), a
+dialog lists each with the reason; the others stay moved. The toolbar
+shows a spinner while a move runs, and nothing else can be dragged until
+it ends. Both folders are read again afterwards, and the tree follows a
+folder that moved.
+
+Files dropped from Explorer or Finder still upload, as below. Moving
+needs the mouse: Rename doesn't take a path, so without dragging, use
+`mv` in the terminal.
 
 ### Upload and download
 

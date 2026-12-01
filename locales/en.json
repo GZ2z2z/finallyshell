@@ -1256,6 +1256,42 @@
       }
     }
   },
+  "dropToMove": "Drop to move to {dir}",
+  "@dropToMove": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveFailedTitle": "{count, plural, one {# item could not be moved} other {# items could not be moved}}",
+  "@moveFailedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveOthersMoved": "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}",
+  "@moveOthersMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveIntoItself": "A folder can't go into itself or a folder inside it.",
+  "moveFolderExists": "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other.",
+  "@moveFolderExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "optionsSync": "Sync",
   "syncIntro": "Keep connections and settings the same on your computers, through storage you already have. Everything is encrypted on this computer with your sync password before it leaves; Finallyshell runs no server and sees nothing.",
   "syncService": "Sync with",
