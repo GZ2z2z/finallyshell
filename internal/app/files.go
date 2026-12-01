@@ -10,6 +10,7 @@ import (
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -399,6 +400,17 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 				a.openRemoteFile(s, path.Join(f.cwd, e.Name))
 			}
 		}
+		canPaste := s.sftp != nil && f.cwd != ""
+		pasteFiles := func() {
+			data := c.Services().ReadClipboardData(transfer.FileList, transfer.URIList)
+			if files, err := data.Files(); err == nil && len(files) > 0 {
+				a.upload(s, files, f.cwd)
+			}
+		}
+		// Handle the shortcut only with the table's focus.
+		if canPaste && f.table.Shortcut(c, ui.Cmd, ui.KeyV) && !c.ShortcutRepeated() {
+			pasteFiles()
+		}
 		// F2 renames the row chosen; Delete, or Cmd+Backspace as in
 		// Finder, deletes those chosen.
 		rename := f.table.Shortcut(c, 0, ui.KeyF2)
@@ -420,6 +432,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			}
 			a.downloadMenuItems(m, s, names)
 			m.Separator()
+			if m.Item(locales.RightClickPaste()).Shortcut(ui.Cmd, ui.KeyV).Disabled(!canPaste).Chosen() {
+				pasteFiles()
+			}
 			a.uploadMenuItems(m, s, f.cwd)
 			m.Separator()
 			if m.Item(locales.NewFolder()).Chosen() {
