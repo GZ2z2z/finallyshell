@@ -109,6 +109,9 @@ type Host struct {
 	// server's, so they sync with the host.
 	MonitorIfaces []string `json:"monitorIfaces,omitempty"`
 
+	// LoginCommand is sent to the first interactive shell when a session connects.
+	LoginCommand string `json:"loginCommand,omitempty"`
+
 	extra extras
 }
 

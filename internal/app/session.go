@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -235,6 +236,11 @@ func (a *App) connect(s *Session, secret string) {
 				if p.term == terms[i] && conns[i] != nil {
 					conns[i].start()
 				}
+			}
+			// Queue the command in the interactive shell so changes to its
+			// directory or environment apply to the terminal the user gets.
+			if len(s.panes.order) > 0 && strings.TrimSpace(h.LoginCommand) != "" {
+				s.panes.order[0].term.Send([]byte(h.LoginCommand + "\r"))
 			}
 			a.noteConnected(s.Host)
 			a.startTunnels(s, h.Tunnels)

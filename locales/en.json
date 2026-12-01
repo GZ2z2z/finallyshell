@@ -289,6 +289,8 @@
   "sectionAuth": "Authentication",
   "sectionAdvanced": "Advanced",
   "fieldNotes": "Notes",
+  "fieldLoginCommand": "Run command after login",
+  "loginCommandHint": "Runs once in the first terminal on open or reconnect.",
   "browse": "Browse…",
   "chooseKeyFile": "Choose a private key",
   "monitorChannel": "Enable exec channel (server monitor)",

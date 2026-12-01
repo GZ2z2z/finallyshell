@@ -35,7 +35,7 @@ func editorSpec(editing bool) WindowSpec {
 	return WindowSpec{
 		Kind:  WindowEditor,
 		Title: title,
-		Width: 680, Height: 600,
+		Width: 680, Height: 680,
 		MinWidth: 600, MinHeight: 440,
 	}
 }
@@ -83,6 +83,7 @@ type connEditor struct {
 	keyPath, passphrase     string
 	remember                bool // in the system's credential store
 	monitor                 bool
+	loginCommand            string
 	termType                string
 	backspace               config.BackspaceKey
 	delete                  config.DeleteKey
@@ -148,6 +149,7 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 		}
 		ed.remember = h.RemembersPassword()
 		ed.monitor = h.MonitorEnabled()
+		ed.loginCommand = h.LoginCommand
 		ed.termType, ed.backspace, ed.delete, ed.encoding = h.TermType, h.Backspace, h.Delete, h.Encoding
 	}
 	ed.proxy = a.proxyFieldsOf(h)
@@ -238,6 +240,10 @@ func (a *App) saveEditor() {
 	}
 	a.keepLogin(h, secret, ed.remember, ed.readingSecret)
 	h.NoMonitor = !ed.monitor
+	h.LoginCommand = ed.loginCommand
+	if strings.TrimSpace(h.LoginCommand) == "" {
+		h.LoginCommand = ""
+	}
 	h.TermType, h.Backspace, h.Delete, h.Encoding = strings.TrimSpace(ed.termType), ed.backspace, ed.delete, ed.encoding
 	if h.TermType == config.DefaultTermType {
 		h.TermType = ""
@@ -336,8 +342,7 @@ func (a *App) editorView(c *ui.Context) {
 }
 
 // sshPage is the editor's first page: the address, how to log in, and
-// whether to monitor the server. input marks a text input whose Enter is
-// OK.
+// options for the session. input marks a text input whose Enter is OK.
 func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	ui.Form(c, func() {
 		ui.Fieldset(c, locales.SectionGeneral(), func() {
@@ -391,6 +396,9 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 			}
 		})
 		ui.Fieldset(c, locales.SectionAdvanced(), func() {
+			ui.Field(c, locales.FieldLoginCommand(), func() {
+				input(ui.TextInput(c, &ed.loginCommand).Placeholder("cd /srv/app"))
+			}).Description(locales.LoginCommandHint())
 			ui.Field(c, "", func() {
 				ui.Checkbox(c, &ed.monitor, locales.MonitorChannel())
 			}).Description(locales.MonitorChannelHint())

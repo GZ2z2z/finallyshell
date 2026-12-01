@@ -70,6 +70,7 @@ version 2.
     "auth": "key", "keyPath": "~/.ssh/id_ed25519",
     "folder": "f2", "notes": "notes", "noMonitor": true,
     "termType": "vt220", "backspace": "ctrl-h", "noRememberPassword": true,
+    "loginCommand": "cd /srv/app",
     "monitorIfaces": ["eth0", "wg0"],
     "proxy": {"kind": "jump", "jumpHost": "h2"},
     "tunnels": [
@@ -139,6 +140,7 @@ Fields with empty values are not written. Missing fields mean:
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |
 | `encoding` | The global setting (`termEncoding`). | `utf-8`, `gbk`, `gb18030`, `big5`, `shift_jis`, `euc-jp`, `euc-kr`, `iso-8859-1` or `windows-1252`; unknown values mean UTF-8. |
+| `loginCommand` | No login command is sent. | A shell command sent to the first terminal each time the SSH session opens or is manually reconnected. |
 | `noRememberPassword` | Passwords are remembered. | `true`: "Remember password" was turned off. |
 
 ### Safety

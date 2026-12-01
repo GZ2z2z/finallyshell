@@ -1926,6 +1926,26 @@ func (msgs Messages) FieldNotes() string {
 	return Catalog.Format(msgs.locale, "fieldNotes", nil)
 }
 
+// FieldLoginCommand says "Run command after login"
+// in the language the app shows.
+func FieldLoginCommand() string { return In(i18n.Locale()).FieldLoginCommand() }
+
+// FieldLoginCommand says "Run command after login"
+// in the language of msgs.
+func (msgs Messages) FieldLoginCommand() string {
+	return Catalog.Format(msgs.locale, "fieldLoginCommand", nil)
+}
+
+// LoginCommandHint says "Runs once in the first terminal on open or reconnect."
+// in the language the app shows.
+func LoginCommandHint() string { return In(i18n.Locale()).LoginCommandHint() }
+
+// LoginCommandHint says "Runs once in the first terminal on open or reconnect."
+// in the language of msgs.
+func (msgs Messages) LoginCommandHint() string {
+	return Catalog.Format(msgs.locale, "loginCommandHint", nil)
+}
+
 // Browse says "Browse…"
 // in the language the app shows.
 func Browse() string { return In(i18n.Locale()).Browse() }

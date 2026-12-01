@@ -187,6 +187,8 @@
   "sectionAuth": "认证",
   "sectionAdvanced": "高级",
   "fieldNotes": "备注",
+  "fieldLoginCommand": "登录后执行命令",
+  "loginCommandHint": "可选。打开会话或手动重连时，在第一个终端里执行一次。",
   "browse": "浏览…",
   "chooseKeyFile": "选择私钥文件",
   "monitorChannel": "启用 exec 通道（服务器监控）",

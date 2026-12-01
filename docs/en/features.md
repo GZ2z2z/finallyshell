@@ -913,6 +913,10 @@ on the left and OK and Cancel at the bottom.
   Passphrase.
 - "Remember password" ("Remember passphrase" for a private key), on by
   default.
+- "Run command after login" is optional. It runs once in the first
+  interactive terminal when you open the session or reconnect it manually.
+  For example, `cd /srv/app` changes directory, `conda activate myenv`
+  activates an environment, and `cd /srv/app && conda activate myenv` does both.
 - "Enable exec channel (server monitor)".
 
 Errors are shown under the field they belong to.

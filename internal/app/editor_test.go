@@ -613,6 +613,44 @@ func TestEditorSaveFails(t *testing.T) {
 	}
 }
 
+func TestEditorLoginCommand(t *testing.T) {
+	a, p := testApp(t)
+	saved := savedHosts(a)
+	h := &config.Host{ID: "h1", Addr: "example.com", User: "root", Auth: config.AuthPassword}
+	a.hosts.Add(h)
+	a.editConnection(h)
+	tt := editorWindow(t, a, p)
+	if got := fieldValue(t, tt, locales.FieldLoginCommand()); got != "" {
+		t.Fatalf("an existing host without a command shows %q", got)
+	}
+	const command = "cd '/srv/my app' && conda activate myenv"
+	typeInto(t, tt, locales.FieldLoginCommand(), command)
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	var store config.Store
+	if err := json.Unmarshal(*saved, &store); err != nil {
+		t.Fatal(err)
+	}
+	h = store.Host(h.ID)
+	if h == nil || h.LoginCommand != command {
+		t.Fatalf("command did not survive saving and loading: %s", *saved)
+	}
+	a.hosts = &store
+	a.editConnection(h)
+	tt = editorWindow(t, a, p)
+	if got := fieldValue(t, tt, locales.FieldLoginCommand()); got != command {
+		t.Fatalf("reopened command = %q, want %q", got, command)
+	}
+	typeInto(t, tt, locales.FieldLoginCommand(), "")
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	if h.LoginCommand != "" || bytes.Contains(*saved, []byte(`"loginCommand"`)) {
+		t.Fatalf("clearing the command left it saved: %s", *saved)
+	}
+}
+
 // TestEditorPages shows every page in both languages, for screenshots.
 func TestEditorPages(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
@@ -620,7 +658,7 @@ func TestEditorPages(t *testing.T) {
 			a, p := testApp(t)
 			p.SetLocale(lang)
 			h := &config.Host{ID: "h1", Name: "web-1", Addr: "203.0.113.10", Port: 22, User: "root", Auth: config.AuthPassword,
-				Notes: "Production web server\nRack 4"}
+				Notes: "Production web server\nRack 4", LoginCommand: "cd /srv/app && conda activate myenv"}
 			a.hosts.Add(h)
 			a.editConnection(h)
 			tt := editorWindow(t, a, p)
@@ -628,7 +666,7 @@ func TestEditorPages(t *testing.T) {
 				t.Errorf("title %q", got)
 			}
 			wants := map[string][]string{
-				editorSSH: {locales.SectionGeneral(), locales.SectionAuth(), locales.SectionAdvanced(), locales.FieldNotes(), locales.MonitorChannel()},
+				editorSSH: {locales.SectionGeneral(), locales.SectionAuth(), locales.SectionAdvanced(), locales.FieldNotes(), locales.FieldLoginCommand(), locales.MonitorChannel()},
 				editorTerminal: {locales.FieldTermType(), locales.FieldEncoding(), locales.FieldBackspace(), locales.FieldDelete(), locales.KeySeqDefault("UTF-8"), locales.EncodingHint(),
 					locales.KeySeqDefault(locales.KeySeqDEL()), locales.KeySeqDefault(locales.KeySeqVT220())},
 				editorProxy:   {locales.FieldProxyType(), locales.ProxyNone(), locales.ProxyNoneHint()},
