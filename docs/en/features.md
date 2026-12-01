@@ -153,11 +153,12 @@ Reconnect, and goes when the tab closes. "Duplicate session" opens a tab
 with the host's name. New tabs, which have no host yet, cannot be
 renamed. In the terminal, F2 goes to the program running there.
 
-The "+" button opens a new tab (see below), and the terminal button to
-its left a [local terminal](#local-terminal). New tabs can be selected,
-dragged and closed like sessions, but the count in the title does not
-include them. When every tab is closed, the right side still shows quick
-connect, and connecting there opens a new tab.
+The "+" button opens a new tab (see below), and the button to its left
+the [connection manager](#connection-manager), or brings it to the front
+when it is open. New tabs can be selected, dragged and closed like
+sessions, but the count in the title does not include them. When every
+tab is closed, the right side still shows quick connect, and connecting
+there opens a new tab.
 
 When a connection succeeds, its time is recorded for the "Recent" list of
 quick connect. When a host's `noMonitor` is `true`, the server status is
@@ -395,10 +396,9 @@ away, without having to be connected once first.
 
 A local terminal is a tab whose terminal runs a shell on this computer
 instead of connecting to a server, to try something without leaving the
-app. The terminal button in the session list's header, left of "+", opens
-one at the end of the list and selects it (unless Options › General says
-not to select new tabs); the "Local terminal" button of a new tab's page
-opens one in that tab. There is no default shortcut.
+app. The "Local terminal" button of a new tab's page opens one in that
+tab: "+" in the session list's header and then "Local terminal" gives one
+at the end of the list. There is no default shortcut.
 
 - It runs the Local terminal program of [Options › Terminal](#terminal-defaults)
   in the home folder, in a pseudo-terminal of MyGo's terminal plugin (a
@@ -454,7 +454,8 @@ browser and saving local terminals across restarts are not done.
 ## Connection manager
 
 The connection manager opens with Cmd+O on macOS and Ctrl+Shift+O on
-other systems (the key can be changed on the Shortcuts page). It is a
+other systems (the key can be changed on the Shortcuts page), or with the
+button left of "+" in the session list's header. It is a
 separate window titled "Connections". As in FinalShell, it is a tree of
 folders and connections, with the columns Name, Host, Port, User and
 Notes (only the first line of the notes is shown). Clicking a column
