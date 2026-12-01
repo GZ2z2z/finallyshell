@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -72,6 +73,94 @@ func TestRemoteClipboardCopyMenuAndShortcut(t *testing.T) {
 	}
 	a.CloseAll()
 	assertClipboardDirRemoved(t, second)
+}
+
+func TestRemoteClipboardCopyShortcutModifiersAndRepeat(t *testing.T) {
+	a, p, tt, s, _ := newSearchFixture(t)
+	tt.ClickAt(rowCenter(t, tt, "alpha.txt"))
+	if !s.files.chosen.Has("alpha.txt") || !tt.Focused("alpha.txt") {
+		t.Fatal("the file table must have a focused selection")
+	}
+
+	// Spell out the platform modifiers independently of ui.Cmd.
+	copyMod, otherMod := ui.Ctrl, ui.Super
+	if runtime.GOOS == "darwin" {
+		copyMod, otherMod = ui.Super, ui.Ctrl
+	}
+	tt.Key(otherMod, ui.KeyC)
+	if n := len(a.transfers.jobs); n != 0 {
+		t.Fatalf("copy with the other platform's modifier queued %d transfers", n)
+	}
+
+	tt.Key(copyMod, ui.KeyC)
+	if n := len(a.transfers.jobs); n != 1 {
+		t.Fatalf("one copy press queued %d transfers, want 1", n)
+	}
+	first := a.transfers.jobs[0]
+	if first.sess != s || first.dir != download || first.copyID == 0 {
+		t.Fatal("the copy press did not queue a clipboard download for this session")
+	}
+	for range 3 {
+		tt.KeyRepeat(copyMod, ui.KeyC)
+	}
+	tt.KeyUp(ui.KeyC)
+	if n := len(a.transfers.jobs); n != 1 {
+		t.Fatalf("auto-repeat queued %d transfers, want 1", n)
+	}
+	p.until(t, "first shortcut copy", first.finished)
+
+	tt.Key(copyMod, ui.KeyC)
+	if n := len(a.transfers.jobs); n != 2 {
+		t.Fatalf("a fresh copy press left %d transfers, want 2", n)
+	}
+	p.until(t, "second shortcut copy", a.transfers.jobs[1].finished)
+
+	if runtime.GOOS == "darwin" {
+		// The macOS Edit menu can deliver Cmd+C as a Copy command.
+		tt.Command("copy")
+		if n := len(a.transfers.jobs); n != 3 {
+			t.Fatalf("the macOS Copy command left %d transfers, want 3", n)
+		}
+		p.until(t, "macOS Copy command", a.transfers.jobs[2].finished)
+	}
+}
+
+func TestRemoteClipboardCopyTerminalFocus(t *testing.T) {
+	a, p := testApp(t)
+	s, conn := addTerm(t, a, "files", "127.0.0.1", false)
+	t.Cleanup(a.CloseAll) // localSFTP's cleanup must close both pipe ends first.
+	a.active = 0
+	s.files.cwd = filepath.ToSlash(t.TempDir())
+	s.files.pathEdit = s.files.cwd
+	s.sftp = localSFTP(t)
+	tt := ui.NewTester(a.View, 1280, 820)
+	p.tt = tt
+
+	const name = "ld-2.12.so"
+	tt.ClickAt(rowCenter(t, tt, name))
+	if !s.files.chosen.Has(name) || !tt.Focused(name) {
+		t.Fatal("the file table must have a focused selection")
+	}
+	if err := tt.Click("Terminal"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Focused("Terminal") || !s.files.chosen.Has(name) {
+		t.Fatal("the terminal must have focus while the file stays selected")
+	}
+	term := s.term()
+	conn.sent(t, term)
+	const clipboard = "keep this"
+	tt.SetClipboard(clipboard)
+	tt.Key(ui.Ctrl, ui.KeyC)
+	if got := conn.sent(t, term); got != "\x03" {
+		t.Errorf("terminal sent %q for Ctrl+C, want %q", got, "\x03")
+	}
+	if n := len(a.transfers.jobs); n != 0 {
+		t.Errorf("Ctrl+C in the terminal queued %d transfers", n)
+	}
+	if got := tt.Clipboard(); got != clipboard {
+		t.Errorf("Ctrl+C in the terminal changed the clipboard to %q", got)
+	}
 }
 
 func TestRemoteClipboardCopyMenuShots(t *testing.T) {
