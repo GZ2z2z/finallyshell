@@ -10,13 +10,16 @@ import (
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
 // fileState is the file panel of a session.
 type fileState struct {
-	cwd      string
-	pathEdit string
+	cwd         string
+	pathEdit    string
+	pathEditing bool
+	listRequest uint64
 	// entries are the folder's files, in the table's sort order; shown are
 	// the rows the table shows, those of entries the search lets through
 	// (rows derives them). row, the keyboard cursor, is an index into shown,
@@ -37,6 +40,14 @@ type fileState struct {
 	// reveal is a name to choose in the table once cwd is read again: a
 	// file just renamed or made.
 	reveal string
+
+	// moving is set while a move by dragging runs; moveHint is the
+	// folder the rows dragged would go into, as the frame found it, and
+	// moveRow the folder row of the table they are over, which the frame
+	// after shows in all its cells (moveRowShown).
+	moving                bool
+	moveHint              string
+	moveRow, moveRowShown string
 
 	tree     ui.OutlineState[string]
 	treeRow  int
@@ -96,25 +107,36 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 	if s.sftp == nil {
 		return
 	}
-	dir = path.Clean(dir)
 	f := &s.files
+	if !path.IsAbs(dir) {
+		dir = path.Join("/", f.cwd, dir)
+	}
+	dir = path.Clean(dir)
+	f.listRequest++
+	request := f.listRequest
 	f.loading = true
 	if !quiet {
 		f.err = nil
-		f.pathEdit = dir
+		if !a.settings.FilePathBreadcrumbs {
+			f.pathEdit = dir
+		}
 	}
 	sc := s.sftp
 	go func() {
 		entries, err := remotefs.ReadDir(sc, dir)
 		a.post(func() {
-			if s.sftp != sc {
+			// The connection can change, and another request can also
+			// supersede this one on the same connection.
+			if s.sftp != sc || f.listRequest != request {
 				return
 			}
 			f.loading = false
 			if err != nil {
 				if !quiet {
 					f.err = &dirError{dir, err}
-					f.pathEdit = f.cwd
+					if !a.settings.FilePathBreadcrumbs {
+						f.pathEdit = f.cwd
+					}
 				}
 				return
 			}
@@ -230,13 +252,21 @@ func (a *App) filePanel(c *ui.Context) {
 		return
 	}
 	f := &s.files
+	f.moveHint, f.moveRow = "", ""
+	defer a.moveFrameDone(c, f)
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
-		ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line).Children(func() {
-			if ui.TextInput(c, &f.pathEdit).Grow(filePathGrow).MinWidth(80).Submitted() {
-				a.openDir(s, f.pathEdit)
-			}
+		toolbar := ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line)
+		if a.settings.FilePathBreadcrumbs {
+			toolbar.AlignItems(ui.Center)
+		}
+		toolbar.Children(func() {
+			a.filePathBar(c, s)
 			a.fileSearchField(c, s)
-			if widgets.IconButton(c, "arrow-up", locales.ParentFolder()).Clicked() && f.cwd != "" {
+			up := widgets.IconButton(c, "arrow-up", locales.ParentFolder())
+			if f.cwd != "" && a.moveTarget(up, s, path.Dir(f.cwd)) {
+				moveHighlight(up)
+			}
+			if up.Clicked() && f.cwd != "" {
 				a.openDir(s, path.Dir(f.cwd))
 			}
 			if widgets.IconButton(c, "refresh-cw", locales.Refresh()).Clicked() && f.cwd != "" {
@@ -266,7 +296,7 @@ func (a *App) filePanel(c *ui.Context) {
 			if dl.Clicked() && len(names) > 0 {
 				a.download(s, names, "")
 			}
-			if f.loading {
+			if f.loading || f.moving {
 				ui.Spinner(c)
 			}
 			ui.Box(c).Size(1, 16).Background(colors.line).Margin(0, 4)
@@ -309,6 +339,9 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 	}, func(dir string) {
 		row := ui.Row(c).Gap(5).Grow(1).Radius(4)
 		a.dropZone(row, s, dir)
+		if a.moveTarget(row, s, dir) {
+			moveHighlight(row)
+		}
 		menu := func(m *ui.Menu) { a.treeMenu(c, m, s, dir) }
 		if a.settings.SFTPQuickDelete {
 			row.PopoverMenu(menu)
@@ -344,45 +377,19 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 	f.table.Selection = &f.chosen
 	f.table.Key = func(i int) any { return entries[i].Name }
 	f.table.Label = func(i int) string { return entries[i].Name }
+	f.table.DragRows = a.fileMoveRows(s, entries)
 	zone := ui.Column(c).Fill()
 	a.dropZone(zone, s, f.cwd)
 	over := zone.FileDragOver() && f.cwd != ""
 	zone.Children(func() {
 		t := ui.Table(c, &f.table, fileColumns(), len(entries), func(row, col int) {
 			e := entries[row]
-			switch col {
-			case 0:
-				// A chosen row keeps the table's text color, which shows on
-				// the accent.
-				chosen := f.chosen.Has(e.Name)
-				ui.Row(c).Gap(6).Children(func() {
-					a.entryIcon(c, e)
-					name := ui.Text(c, e.Name).SingleLine()
-					if e.Broken && !chosen {
-						name.TextColor(theme.Danger)
-					}
-					if e.Target != "" {
-						// As ls -l shows it; cut before the name.
-						target := ui.Text(c, "→ "+e.Target).SingleLine().Shrink(1).MinWidth(0)
-						if !chosen {
-							target.TextColor(theme.TextMuted)
-						}
-					}
-				})
-			case 1:
-				// A broken link has no file to measure.
-				if !e.IsDir() && !e.Broken {
-					ui.Text(c, formatSize(e.Size))
-				}
-			case 2:
-				ui.Text(c, entryKind(e)).SingleLine()
-			case 3:
-				ui.Text(c, e.ModTime.Format("2006/01/02 15:04")).SingleLine()
-			case 4:
-				ui.Text(c, e.Mode.Perm().String()).Font("monospace")
-			case 5:
-				ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
+			if e.IsDir() {
+				// A folder, or a link to one, takes rows dropped on it.
+				a.folderCell(c, s, e, col, func() { a.fileCell(c, f, e, col) })
+				return
 			}
+			a.fileCell(c, f, e, col)
 		}).Grow(1)
 		if f.focusTable && f.table.Focus(c) {
 			f.focusTable = false
@@ -398,6 +405,17 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			} else if editable(e) {
 				a.openRemoteFile(s, path.Join(f.cwd, e.Name))
 			}
+		}
+		canPaste := s.sftp != nil && f.cwd != ""
+		pasteFiles := func() {
+			data := c.Services().ReadClipboardData(transfer.FileList, transfer.URIList)
+			if files, err := data.Files(); err == nil && len(files) > 0 {
+				a.upload(s, files, f.cwd)
+			}
+		}
+		// Handle the shortcut only with the table's focus.
+		if canPaste && f.table.Shortcut(c, ui.Cmd, ui.KeyV) && !c.ShortcutRepeated() {
+			pasteFiles()
 		}
 		// F2 renames the row chosen; Delete, or Cmd+Backspace as in
 		// Finder, deletes those chosen.
@@ -423,6 +441,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			}
 			a.downloadMenuItems(m, s, names)
 			m.Separator()
+			if m.Item(locales.RightClickPaste()).Shortcut(ui.Cmd, ui.KeyV).Disabled(!canPaste).Chosen() {
+				pasteFiles()
+			}
 			a.uploadMenuItems(m, s, f.cwd)
 			m.Separator()
 			if m.Item(locales.NewFolder()).Chosen() {
@@ -461,10 +482,51 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 		} else {
 			t.ContextMenu(menu)
 		}
-		if over {
+		if hint := f.moveHint; hint != "" {
+			ui.Text(c, locales.DropToMove(hint)).Padding(6, 12).Radius(6).
+				Background(theme.Accent).TextColor(theme.AccentText).
+				Attach(ui.AnchorBottom, ui.AnchorBottom).Bottom(12)
+		} else if over {
 			ui.Text(c, locales.DropToUpload(f.cwd)).Padding(6, 12).Radius(6).
 				Background(theme.Accent).TextColor(theme.AccentText).
 				Attach(ui.AnchorBottom, ui.AnchorBottom).Bottom(12)
 		}
 	})
+}
+
+// fileCell builds the cell of e in the column col of the file table.
+func (a *App) fileCell(c *ui.Context, f *fileState, e remotefs.Entry, col int) {
+	switch col {
+	case 0:
+		// A chosen row keeps the table's text color, which shows on
+		// the accent.
+		chosen := f.chosen.Has(e.Name)
+		ui.Row(c).Gap(6).Children(func() {
+			a.entryIcon(c, e)
+			name := ui.Text(c, e.Name).SingleLine()
+			if e.Broken && !chosen {
+				name.TextColor(theme.Danger)
+			}
+			if e.Target != "" {
+				// As ls -l shows it; cut before the name.
+				target := ui.Text(c, "→ "+e.Target).SingleLine().Shrink(1).MinWidth(0)
+				if !chosen {
+					target.TextColor(theme.TextMuted)
+				}
+			}
+		})
+	case 1:
+		// A broken link has no file to measure.
+		if !e.IsDir() && !e.Broken {
+			ui.Text(c, formatSize(e.Size))
+		}
+	case 2:
+		ui.Text(c, entryKind(e)).SingleLine()
+	case 3:
+		ui.Text(c, e.ModTime.Format("2006/01/02 15:04")).SingleLine()
+	case 4:
+		ui.Text(c, e.Mode.Perm().String()).Font("monospace")
+	case 5:
+		ui.Text(c, fmt.Sprintf("%d/%d", e.UID, e.GID))
+	}
 }

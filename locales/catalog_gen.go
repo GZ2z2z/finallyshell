@@ -1082,6 +1082,26 @@ func (msgs Messages) KindExtFile(ext string) string {
 	return Catalog.Format(msgs.locale, "kindExtFile", map[string]any{"ext": ext})
 }
 
+// EditRemotePath says "Edit remote path"
+// in the language the app shows.
+func EditRemotePath() string { return In(i18n.Locale()).EditRemotePath() }
+
+// EditRemotePath says "Edit remote path"
+// in the language of msgs.
+func (msgs Messages) EditRemotePath() string {
+	return Catalog.Format(msgs.locale, "editRemotePath", nil)
+}
+
+// MoreParentFolders says "More parent folders"
+// in the language the app shows.
+func MoreParentFolders() string { return In(i18n.Locale()).MoreParentFolders() }
+
+// MoreParentFolders says "More parent folders"
+// in the language of msgs.
+func (msgs Messages) MoreParentFolders() string {
+	return Catalog.Format(msgs.locale, "moreParentFolders", nil)
+}
+
 // ParentFolder says "Parent folder"
 // in the language the app shows.
 func ParentFolder() string { return In(i18n.Locale()).ParentFolder() }
@@ -7278,6 +7298,36 @@ func (msgs Messages) SftpQuickDeleteWarning() string {
 	return Catalog.Format(msgs.locale, "sftpQuickDeleteWarning", nil)
 }
 
+// FilePathBarStyle says "Path bar style"
+// in the language the app shows.
+func FilePathBarStyle() string { return In(i18n.Locale()).FilePathBarStyle() }
+
+// FilePathBarStyle says "Path bar style"
+// in the language of msgs.
+func (msgs Messages) FilePathBarStyle() string {
+	return Catalog.Format(msgs.locale, "filePathBarStyle", nil)
+}
+
+// FilePathBarInput says "Path input"
+// in the language the app shows.
+func FilePathBarInput() string { return In(i18n.Locale()).FilePathBarInput() }
+
+// FilePathBarInput says "Path input"
+// in the language of msgs.
+func (msgs Messages) FilePathBarInput() string {
+	return Catalog.Format(msgs.locale, "filePathBarInput", nil)
+}
+
+// FilePathBarBreadcrumbs says "Breadcrumb navigation"
+// in the language the app shows.
+func FilePathBarBreadcrumbs() string { return In(i18n.Locale()).FilePathBarBreadcrumbs() }
+
+// FilePathBarBreadcrumbs says "Breadcrumb navigation"
+// in the language of msgs.
+func (msgs Messages) FilePathBarBreadcrumbs() string {
+	return Catalog.Format(msgs.locale, "filePathBarBreadcrumbs", nil)
+}
+
 // OptionsFileIcons says "File icon theme"
 // in the language the app shows.
 func OptionsFileIcons() string { return In(i18n.Locale()).OptionsFileIcons() }
@@ -7686,6 +7736,58 @@ func FileNameTaken(name string) string { return In(i18n.Locale()).FileNameTaken(
 // in the language of msgs.
 func (msgs Messages) FileNameTaken(name string) string {
 	return Catalog.Format(msgs.locale, "fileNameTaken", map[string]any{"name": name})
+}
+
+// DropToMove says "Drop to move to {dir}"
+// in the language the app shows.
+func DropToMove(dir string) string { return In(i18n.Locale()).DropToMove(dir) }
+
+// DropToMove says "Drop to move to {dir}"
+// in the language of msgs.
+func (msgs Messages) DropToMove(dir string) string {
+	return Catalog.Format(msgs.locale, "dropToMove", map[string]any{"dir": dir})
+}
+
+// MoveFailedTitle says "{count, plural, one {# item could not be moved} other {# items could not be moved}}"
+// in the language the app shows.
+func MoveFailedTitle(count int) string { return In(i18n.Locale()).MoveFailedTitle(count) }
+
+// MoveFailedTitle says "{count, plural, one {# item could not be moved} other {# items could not be moved}}"
+// in the language of msgs.
+func (msgs Messages) MoveFailedTitle(count int) string {
+	return Catalog.Format(msgs.locale, "moveFailedTitle", map[string]any{"count": count})
+}
+
+// MoveOthersMoved says "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}"
+// in the language the app shows.
+func MoveOthersMoved(count int, dir string) string {
+	return In(i18n.Locale()).MoveOthersMoved(count, dir)
+}
+
+// MoveOthersMoved says "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}"
+// in the language of msgs.
+func (msgs Messages) MoveOthersMoved(count int, dir string) string {
+	return Catalog.Format(msgs.locale, "moveOthersMoved", map[string]any{"count": count, "dir": dir})
+}
+
+// MoveIntoItself says "A folder can't go into itself or a folder inside it."
+// in the language the app shows.
+func MoveIntoItself() string { return In(i18n.Locale()).MoveIntoItself() }
+
+// MoveIntoItself says "A folder can't go into itself or a folder inside it."
+// in the language of msgs.
+func (msgs Messages) MoveIntoItself() string {
+	return Catalog.Format(msgs.locale, "moveIntoItself", nil)
+}
+
+// MoveFolderExists says "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other."
+// in the language the app shows.
+func MoveFolderExists(name string) string { return In(i18n.Locale()).MoveFolderExists(name) }
+
+// MoveFolderExists says "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other."
+// in the language of msgs.
+func (msgs Messages) MoveFolderExists(name string) string {
+	return Catalog.Format(msgs.locale, "moveFolderExists", map[string]any{"name": name})
 }
 
 // OptionsSync says "Sync"

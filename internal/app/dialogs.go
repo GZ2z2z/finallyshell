@@ -40,9 +40,10 @@ func (a *App) panelDialogs(c *ui.Context) {
 		open := true
 		ui.Modal(c, &open, func() { a.replaceView(c, q) })
 		if !open {
-			a.replace = nil
+			a.declineReplace(q)
 		}
 	}
+	a.moveReportDialog(c)
 	a.signalDialogs(c)
 	a.sendAskDialog(c)
 	a.traceDialogs(c)
@@ -123,7 +124,7 @@ func (a *App) replaceView(c *ui.Context, q *replaceQuestion) {
 		ui.Text(c, locales.ReplaceBody(q.count, q.dir))
 		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
 			if ui.Button(c, locales.Cancel()).Clicked() {
-				a.replace = nil
+				a.declineReplace(q)
 			}
 			if ui.PrimaryButton(c, locales.Replace()).Clicked() {
 				a.replace = nil
@@ -131,4 +132,14 @@ func (a *App) replaceView(c *ui.Context, q *replaceQuestion) {
 			}
 		})
 	})
+}
+
+// declineReplace closes the question q without replacing anything.
+func (a *App) declineReplace(q *replaceQuestion) {
+	if a.replace == q {
+		a.replace = nil
+	}
+	if q.no != nil {
+		q.no()
+	}
 }

@@ -197,27 +197,7 @@ func (a *App) filesChanged(d *fileDialog, made string, gone []string, err error)
 	s := d.sess
 	f := &s.files
 	cwd := f.cwd
-	// moved moves the tree's folders under from to to, or forgets them
-	// for "".
-	moved := func(from, to string) {
-		for k := range f.subdirs {
-			if within(k, from) {
-				delete(f.subdirs, k)
-			}
-		}
-		var open []string
-		for k := range f.tree.Open.All() {
-			if within(k, from) {
-				open = append(open, k)
-			}
-		}
-		for _, k := range open {
-			f.tree.Open.Remove(k)
-			if to != "" {
-				f.tree.Open.Add(to + strings.TrimPrefix(k, from))
-			}
-		}
-	}
+	moved := f.treeMoved
 	switch d.op {
 	case opChmod:
 		if err == nil && cwd == d.dir {
@@ -252,6 +232,28 @@ func (a *App) filesChanged(d *fileDialog, made string, gone []string, err error)
 	}
 	if cwd != "" {
 		a.openDir(s, cwd)
+	}
+}
+
+// treeMoved moves the tree's folders under from to to, or forgets them
+// for "".
+func (f *fileState) treeMoved(from, to string) {
+	for k := range f.subdirs {
+		if within(k, from) {
+			delete(f.subdirs, k)
+		}
+	}
+	var open []string
+	for k := range f.tree.Open.All() {
+		if within(k, from) {
+			open = append(open, k)
+		}
+	}
+	for _, k := range open {
+		f.tree.Open.Remove(k)
+		if to != "" {
+			f.tree.Open.Add(to + strings.TrimPrefix(k, from))
+		}
 	}
 }
 
