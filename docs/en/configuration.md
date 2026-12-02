@@ -70,7 +70,7 @@ version 2.
     "auth": "key", "keyPath": "~/.ssh/id_ed25519",
     "folder": "f2", "notes": "notes", "noMonitor": true,
     "termType": "vt220", "backspace": "ctrl-h", "noRememberPassword": true,
-    "loginCommand": "cd /srv/app",
+    "loginCommandId": "c1",
     "monitorIfaces": ["eth0", "wg0"],
     "proxy": {"kind": "jump", "jumpHost": "h2"},
     "tunnels": [
@@ -140,7 +140,7 @@ Fields with empty values are not written. Missing fields mean:
 | `backspace` | The global setting (`termBackspace`). | `del`: Backspace sends `^?`; `ctrl-h`: it sends `^H`. |
 | `delete` | The global setting (`termDelete`). | `vt220`: Delete sends `ESC [3~`; `del`: `^?`; `ctrl-h`: `^H`. |
 | `encoding` | The global setting (`termEncoding`). | `utf-8`, `gbk`, `gb18030`, `big5`, `shift_jis`, `euc-jp`, `euc-kr`, `iso-8859-1` or `windows-1252`; unknown values mean UTF-8. |
-| `loginCommand` | No login command is sent. | A shell command sent to the first terminal each time the SSH session opens or is manually reconnected. |
+| `loginCommandId` | No login command is sent. | ID of a saved [quick command](#quickcommandsjson). If the command is missing locally, the host keeps the ID and sends nothing. |
 | `noRememberPassword` | Passwords are remembered. | `true`: "Remember password" was turned off. |
 
 ### Safety
@@ -195,6 +195,7 @@ default.
 | `fileIconTheme` | `minimal`, `bundled:seti`, or `<publisher>.<name>/<theme ID>`. | Material Icon Theme |
 | `sftpQuickDelete` | Show Fast Delete (rm) in the file panel's context menus. Stays on this device. | off |
 | `noConfirmSftpQuickDelete` | Start Fast Delete immediately when choosing its menu item. Stays on this device. | off (ask first) |
+| `filePathBreadcrumbs` | `true` shows breadcrumb navigation in the file panel's path bar. | Path input. |
 | `noFollowTerminalDir` | `true` keeps the file panel where it is when the shell's folder changes. | It follows. |
 | `noAgentIcons` | `true` hides the logo of the coding agent running in a session tab, and stops reading the program in the shell's foreground for it. | Shown. |
 | `noCommandBar` | `true` hides the command bar under the terminal, and all it does. | Shown. |

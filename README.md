@@ -108,7 +108,7 @@ While a session is connected, the panel at the top left shows the server's uptim
 
 ### Files
 
-The file panel under the terminal browses the server over SFTP, and follows the shell when you `cd` in the terminal. Click a column header to sort the files by name, size, type, modified time or permissions, and click it again to reverse the order; folders stay first. The magnifier button filters the current folder by name. Right-click a file, or a folder in the tree beside it, to rename or delete it or to create a file or folder. Drag files or folders from Finder or Explorer to upload them; download to your Downloads folder or anywhere else. Transfers run three at a time, show progress, speed and time left, and can be canceled and retried. A folder of many small files can also go as one archive, packed with tar and gzip as it streams. The count and overall progress also show on the Dock icon or taskbar button.
+The file panel under the terminal browses the server over SFTP, and follows the shell when you `cd` in the terminal. Click a column header to sort the files by name, size, type, modified time or permissions, and click it again to reverse the order; folders stay first. The magnifier button filters the current folder by name. Right-click a file, or a folder in the tree beside it, to rename or delete it or to create a file or folder, and drag files onto a folder to move them there. Drag files or folders from Finder or Explorer to upload them; download to your Downloads folder or anywhere else. Transfers run three at a time, show progress, speed and time left, and can be canceled and retried. A folder of many small files can also go as one archive, packed with tar and gzip as it streams. The count and overall progress also show on the Dock icon or taskbar button.
 
 <p align="center">
   <img src="docs/screenshots/transfers-en.png" width="560" alt="The downloads popover with transfers in progress">
@@ -151,7 +151,7 @@ Servers whose locale isn't UTF-8 work too: the terminal converts GBK, GB18030, B
 
 ### And also
 
-- Need a shell on your own computer? The terminal button next to "+" opens a local terminal tab, with the same terminal, command bar and quick commands; Options › Terminal chooses its program (WSL, PowerShell, fish...).
+- Need a shell on your own computer? "Local terminal" on a new tab's page opens a local terminal tab, with the same terminal, command bar and quick commands; Options › Terminal chooses its program (WSL, PowerShell, fish...).
 - Keys in Bitwarden, 1Password or `ssh-agent`? Choose "SSH agent" as a host's authentication and it logs in with the agent's keys, no key file on disk; Options › General sets the agent's address.
 - Running Claude Code, Codex, Gemini CLI or another coding agent? Its logo shows on the session tab while it runs, so tabs to the same server are easy to tell apart.
 - English and Simplified Chinese, following the system language or chosen in Options.

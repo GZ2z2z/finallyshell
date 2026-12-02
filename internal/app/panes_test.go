@@ -417,10 +417,11 @@ func TestSSHLoginCommand(t *testing.T) {
 	srv := sshtest.Start(t)
 	a, p := testApp(t)
 	t.Cleanup(a.CloseAll)
-	const command = "cd '/srv/my app' && conda activate myenv"
+	cmd := &config.QuickCommand{Name: "Open project", Text: "cd '/srv/my app'\nconda activate myenv\n", Enter: true}
+	a.quick().AddCommand(cmd, "")
 	h := &config.Host{
 		ID: "login-command", Addr: srv.Host, Port: srv.Port, User: "root", Auth: config.AuthPassword,
-		NoMonitor: true, LoginCommand: command,
+		NoMonitor: true, LoginCommandID: cmd.ID,
 	}
 	a.hosts.Add(h)
 	a.passwords[h.ID] = sshtest.Password
@@ -430,30 +431,36 @@ func TestSSHLoginCommand(t *testing.T) {
 	if s.status != statusConnected {
 		t.Fatal(s.err)
 	}
-	untilInput(t, p, srv, command+"\r")
+	const first = "cd '/srv/my app'\rconda activate myenv\r"
+	untilInput(t, p, srv, first)
 
 	a.splitPane(s, splitRight)
 	untilPanes(t, p, s, 2)
 	second := s.pane()
 	second.term.Send([]byte("pwd\r"))
-	untilInput(t, p, srv, command+"\r", "pwd\r")
+	untilInput(t, p, srv, first, "pwd\r")
 
+	cmd.Text, cmd.Enter = "cd /srv/other\r\nprintf ready", false
 	a.reconnect(s)
 	answerHostKeys(t, p, s)
 	if s.status != statusConnected || s.pane() != second || srv.Shells() != 4 {
 		t.Fatalf("reconnect: status %v (%v), focused pane %p, shells %d", s.status, s.err, s.pane(), srv.Shells())
 	}
 	second.term.Send([]byte("pwd\r"))
-	untilInput(t, p, srv, command+"\r", "pwd\r", command+"\r", "pwd\r")
+	const secondLogin = "cd /srv/other\rprintf ready"
+	untilInput(t, p, srv, first, "pwd\r", secondLogin, "pwd\r")
+	if history := a.history.hosts[h.ID]; history != nil && len(history.cmds) != 0 {
+		t.Fatalf("login commands entered the command bar history: %v", history.cmds)
+	}
 
-	h.LoginCommand = ""
+	a.quick().RemoveCommand(cmd.ID)
 	a.reconnect(s)
 	answerHostKeys(t, p, s)
 	if s.status != statusConnected || s.panes.count() != 2 || srv.Shells() != 6 {
-		t.Fatalf("reconnect without a command: status %v (%v), panes %d, shells %d", s.status, s.err, s.panes.count(), srv.Shells())
+		t.Fatalf("reconnect with a missing command: status %v (%v), panes %d, shells %d", s.status, s.err, s.panes.count(), srv.Shells())
 	}
 	s.panes.panes()[0].term.Send([]byte("pwd\r"))
-	untilInput(t, p, srv, command+"\r", "pwd\r", command+"\r", "pwd\r", "pwd\r", "")
+	untilInput(t, p, srv, first, "pwd\r", secondLogin, "pwd\r", "pwd\r", "")
 }
 
 // With "All sessions" as the target, set in the Commands tab, Enter in

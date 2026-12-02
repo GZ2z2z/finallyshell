@@ -125,6 +125,7 @@ type replaceQuestion struct {
 	count int
 	dir   string
 	yes   func()
+	no    func()   // when not nil, what declining does
 	sess  *Session // whose folder it is: its panel's window asks
 }
 

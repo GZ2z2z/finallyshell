@@ -620,11 +620,19 @@ func TestEditorLoginCommand(t *testing.T) {
 	a.hosts.Add(h)
 	a.editConnection(h)
 	tt := editorWindow(t, a, p)
-	if got := fieldValue(t, tt, locales.FieldLoginCommand()); got != "" {
-		t.Fatalf("an existing host without a command shows %q", got)
+	if !tt.HasText(locales.LoginCommandNone()) || !tt.HasText(locales.LoginCommandEmpty()) {
+		t.Fatalf("an empty Commands panel should show None and a hint: %q", tt.Texts())
 	}
-	const command = "cd '/srv/my app' && conda activate myenv"
-	typeInto(t, tt, locales.FieldLoginCommand(), command)
+	group := a.quick().AddGroup("Deploy")
+	cmd := &config.QuickCommand{Name: "Open project", Group: group.ID, Text: "cd /srv/app", Enter: true}
+	a.quick().AddCommand(cmd, "")
+	tt.Frame()
+	if err := tt.Click(locales.LoginCommandNone()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Deploy / Open project"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click(locales.Ok()); err != nil {
 		t.Fatal(err)
 	}
@@ -633,20 +641,34 @@ func TestEditorLoginCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	h = store.Host(h.ID)
-	if h == nil || h.LoginCommand != command {
-		t.Fatalf("command did not survive saving and loading: %s", *saved)
+	if h == nil || h.LoginCommandID != cmd.ID || bytes.Contains(*saved, []byte(cmd.Text)) {
+		t.Fatalf("the saved host should contain only the command ID: %s", *saved)
 	}
 	a.hosts = &store
+	a.quick().RemoveCommand(cmd.ID)
 	a.editConnection(h)
 	tt = editorWindow(t, a, p)
-	if got := fieldValue(t, tt, locales.FieldLoginCommand()); got != command {
-		t.Fatalf("reopened command = %q, want %q", got, command)
+	if !tt.HasText(locales.LoginCommandMissing()) {
+		t.Fatalf("missing choice not shown: %q", tt.Texts())
 	}
-	typeInto(t, tt, locales.FieldLoginCommand(), "")
 	if err := tt.Click(locales.Ok()); err != nil {
 		t.Fatal(err)
 	}
-	if h.LoginCommand != "" || bytes.Contains(*saved, []byte(`"loginCommand"`)) {
+	if h.LoginCommandID != cmd.ID {
+		t.Fatalf("saving lost the missing reference: %s", *saved)
+	}
+	a.editConnection(h)
+	tt = editorWindow(t, a, p)
+	if err := tt.Click(locales.LoginCommandMissing()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.LoginCommandNone()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.Ok()); err != nil {
+		t.Fatal(err)
+	}
+	if h.LoginCommandID != "" || bytes.Contains(*saved, []byte(`"loginCommandId"`)) {
 		t.Fatalf("clearing the command left it saved: %s", *saved)
 	}
 }
@@ -657,8 +679,10 @@ func TestEditorPages(t *testing.T) {
 		t.Run(lang, func(t *testing.T) {
 			a, p := testApp(t)
 			p.SetLocale(lang)
+			cmd := &config.QuickCommand{Name: "Open project", Text: "cd /srv/app", Enter: true}
+			a.quick().AddCommand(cmd, "")
 			h := &config.Host{ID: "h1", Name: "web-1", Addr: "203.0.113.10", Port: 22, User: "root", Auth: config.AuthPassword,
-				Notes: "Production web server\nRack 4", LoginCommand: "cd /srv/app && conda activate myenv"}
+				Notes: "Production web server\nRack 4", LoginCommandID: cmd.ID}
 			a.hosts.Add(h)
 			a.editConnection(h)
 			tt := editorWindow(t, a, p)

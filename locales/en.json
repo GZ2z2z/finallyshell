@@ -157,6 +157,8 @@
   "kindBrokenLink": "Broken link",
   "kindFile": "File",
   "kindExtFile": "{ext} file",
+  "editRemotePath": "Edit remote path",
+  "moreParentFolders": "More parent folders",
   "parentFolder": "Parent folder",
   "refresh": "Refresh",
   "homeFolder": "Home folder",
@@ -289,8 +291,11 @@
   "sectionAuth": "Authentication",
   "sectionAdvanced": "Advanced",
   "fieldNotes": "Notes",
-  "fieldLoginCommand": "Run command after login",
-  "loginCommandHint": "Runs once in the first terminal on open or reconnect.",
+  "fieldLoginCommand": "Login command",
+  "loginCommandHint": "Sent to the first terminal on open or reconnect.",
+  "loginCommandNone": "None",
+  "loginCommandMissing": "Missing command",
+  "loginCommandEmpty": "Add a quick command in the Commands panel.",
   "browse": "Browse…",
   "chooseKeyFile": "Choose a private key",
   "monitorChannel": "Enable exec channel (server monitor)",
@@ -1142,6 +1147,9 @@
   "sftpRegularDelete": "Regular Delete",
   "sftpQuickDelete": "Fast Delete (rm)",
   "sftpQuickDeleteWarning": "This runs rm -rf on the server. Once deletion starts, Cancel may not stop it on older SSH servers.",
+  "filePathBarStyle": "Path bar style",
+  "filePathBarInput": "Path input",
+  "filePathBarBreadcrumbs": "Breadcrumb navigation",
   "optionsFileIcons": "File icon theme",
   "fileIconsPreview": "Preview",
   "fileIconsBundled": "Built in",
@@ -1247,6 +1255,42 @@
   "badFileName": "That name can't be used.",
   "fileNameTaken": "“{name}” already exists.",
   "@fileNameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dropToMove": "Drop to move to {dir}",
+  "@dropToMove": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveFailedTitle": "{count, plural, one {# item could not be moved} other {# items could not be moved}}",
+  "@moveFailedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveOthersMoved": "{count, plural, one {The other item was moved to {dir}.} other {The other # items were moved to {dir}.}}",
+  "@moveOthersMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "moveIntoItself": "A folder can't go into itself or a folder inside it.",
+  "moveFolderExists": "“{name}” already exists there. Folders are never merged, and a file and a folder never replace each other.",
+  "@moveFolderExists": {
     "placeholders": {
       "name": {
         "type": "String"
