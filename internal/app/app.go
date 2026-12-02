@@ -546,6 +546,9 @@ func (a *App) closeSession(s *Session) {
 	if i < 0 {
 		return
 	}
+	if q := a.replace; q != nil && q.sess == s {
+		a.declineReplace(q)
+	}
 	a.transfers.cancelSession(s)
 	s.disconnect()
 	a.sessions = slices.Delete(a.sessions, i, i+1)
@@ -568,6 +571,9 @@ func (a *App) CloseAll() {
 		a.saveLayout()
 	}
 	a.saveCmdText()
+	if a.replace != nil {
+		a.declineReplace(a.replace)
+	}
 	for _, s := range a.sessions {
 		if s.isPanelTab() {
 			continue // its session's

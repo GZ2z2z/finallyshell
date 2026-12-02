@@ -15,6 +15,19 @@ import (
 )
 
 const gnomeCopiedFiles transfer.Format = "x-special/gnome-copied-files"
+const clipboardTempPrefix = "finallyshell-clipboard-"
+
+// CleanClipboardCopies removes staging directories left by a previous run.
+// Call it at startup after acquiring the single-instance lock.
+func CleanClipboardCopies() {
+	tmp := os.TempDir()
+	entries, _ := os.ReadDir(tmp)
+	for _, entry := range entries {
+		if entry.IsDir() && strings.HasPrefix(entry.Name(), clipboardTempPrefix) {
+			_ = os.RemoveAll(filepath.Join(tmp, entry.Name()))
+		}
+	}
+}
 
 func (a *App) copyRemoteFiles(s *Session, names []string) {
 	if s.sftp == nil || s.files.cwd == "" || len(names) == 0 {
@@ -35,13 +48,18 @@ func (a *App) copyRemoteFiles(s *Session, names []string) {
 }
 
 func (q *transferQueue) nextClipboardCopy() uint64 {
+	for _, t := range q.jobs {
+		if t.copyID != 0 && !t.finished() {
+			q.stop(t)
+		}
+	}
 	q.clipboardID++
 	return q.clipboardID
 }
 
 func (q *transferQueue) newClipboardDir() (string, error) {
 	if q.clipboardRoot == "" {
-		root, err := os.MkdirTemp("", "finallyshell-clipboard-")
+		root, err := os.MkdirTemp("", clipboardTempPrefix)
 		if err != nil {
 			return "", err
 		}
@@ -88,9 +106,48 @@ func (a *App) finishClipboardCopy(ctx context.Context, t *transferJob, paths []s
 		q.removeClipboardDir(dir)
 		return err
 	}
-	q.removeClipboardDir(q.clipboardDir)
+	q.retainClipboardDir(dir)
+	q.releaseClipboardDir(q.clipboardDir)
 	q.clipboardDir = dir
 	return nil
+}
+
+// clipboardSource finds staging directories that supply local uploads.
+func (q *transferQueue) clipboardSource(src string) string {
+	dir := filepath.Dir(src)
+	if q.clipboardRefs[dir] > 0 {
+		return dir
+	}
+	// A platform clipboard can return a different spelling of the same path.
+	for staged := range q.clipboardRefs {
+		if filepath.Base(staged) != filepath.Base(dir) {
+			continue
+		}
+		current, err := os.Stat(staged)
+		if err == nil {
+			if offered, err := os.Stat(dir); err == nil && os.SameFile(current, offered) {
+				return staged
+			}
+		}
+	}
+	return ""
+}
+
+func (q *transferQueue) retainClipboardDir(dir string) {
+	if dir != "" {
+		q.clipboardRefs[dir]++
+	}
+}
+
+func (q *transferQueue) releaseClipboardDir(dir string) {
+	switch q.clipboardRefs[dir] {
+	case 0:
+	case 1:
+		delete(q.clipboardRefs, dir)
+		q.removeClipboardDir(dir)
+	default:
+		q.clipboardRefs[dir]--
+	}
 }
 
 func (q *transferQueue) removeClipboardDir(dir string) {
@@ -110,6 +167,7 @@ func (a *App) closeClipboardCopies() {
 		_ = os.RemoveAll(q.clipboardRoot)
 	}
 	q.clipboardRoot, q.clipboardDir = "", ""
+	clear(q.clipboardRefs)
 	for _, t := range q.jobs {
 		t.copyDir = ""
 	}

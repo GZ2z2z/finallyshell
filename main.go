@@ -308,6 +308,7 @@ func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
+	app.CleanClipboardCopies()
 	settings := config.LoadSettings()
 	if lang := settings.Language; lang != "" {
 		mygo.App.SetLocale(lang)

@@ -1152,11 +1152,11 @@ func (msgs Messages) CopyPath() string {
 	return Catalog.Format(msgs.locale, "copyPath", nil)
 }
 
-// CopyToClipboard says "Copy to Clipboard"
+// CopyToClipboard says "Copy to clipboard"
 // in the language the app shows.
 func CopyToClipboard() string { return In(i18n.Locale()).CopyToClipboard() }
 
-// CopyToClipboard says "Copy to Clipboard"
+// CopyToClipboard says "Copy to clipboard"
 // in the language of msgs.
 func (msgs Messages) CopyToClipboard() string {
 	return Catalog.Format(msgs.locale, "copyToClipboard", nil)
@@ -1172,6 +1172,26 @@ func FileCopyClipboardError(error string) string {
 // in the language of msgs.
 func (msgs Messages) FileCopyClipboardError(error string) string {
 	return Catalog.Format(msgs.locale, "fileCopyClipboardError", map[string]any{"error": error})
+}
+
+// FileCopyUnsafeName says "Cannot copy an unsafe file name: {name}"
+// in the language the app shows.
+func FileCopyUnsafeName(name string) string { return In(i18n.Locale()).FileCopyUnsafeName(name) }
+
+// FileCopyUnsafeName says "Cannot copy an unsafe file name: {name}"
+// in the language of msgs.
+func (msgs Messages) FileCopyUnsafeName(name string) string {
+	return Catalog.Format(msgs.locale, "fileCopyUnsafeName", map[string]any{"name": name})
+}
+
+// FileCopyNameConflict says "Cannot copy {path}: another item has the same local name. Names that differ only by case may conflict."
+// in the language the app shows.
+func FileCopyNameConflict(path string) string { return In(i18n.Locale()).FileCopyNameConflict(path) }
+
+// FileCopyNameConflict says "Cannot copy {path}: another item has the same local name. Names that differ only by case may conflict."
+// in the language of msgs.
+func (msgs Messages) FileCopyNameConflict(path string) string {
+	return Catalog.Format(msgs.locale, "fileCopyNameConflict", map[string]any{"path": path})
 }
 
 // FileCopyUnsupported says "Cannot copy this type of remote file: {path}"

@@ -185,10 +185,10 @@ func (a *App) runMove(s *Session, from string, names []string, to string, replac
 				report()
 				return
 			}
-			a.replace = &replaceQuestion{count: len(taken), dir: to, sess: s,
+			a.askReplace(&replaceQuestion{count: len(taken), dir: to, sess: s,
 				yes: func() { a.runMove(s, from, taken, to, true, failed, moved) },
 				no:  report,
-			}
+			})
 		})
 	}()
 }

@@ -441,6 +441,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			}
 			a.downloadMenuItems(m, s, names)
 			m.Separator()
+			if m.Item(locales.Copy()).Shortcut(ui.Cmd, ui.KeyC).Disabled(!canPaste || len(names) == 0).Chosen() {
+				a.copyRemoteFiles(s, names)
+			}
 			if m.Item(locales.RightClickPaste()).Shortcut(ui.Cmd, ui.KeyV).Disabled(!canPaste).Chosen() {
 				pasteFiles()
 			}
@@ -467,10 +470,6 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			m.Separator()
 			if m.Item(locales.Refresh()).Chosen() {
 				a.openDir(s, f.cwd)
-			}
-			canCopy := s.sftp != nil && f.cwd != "" && len(names) > 0
-			if m.Item(locales.CopyToClipboard()).Shortcut(ui.Cmd, ui.KeyC).Disabled(!canCopy).Chosen() {
-				a.copyRemoteFiles(s, names)
 			}
 			if len(names) == 1 && m.Item(locales.CopyPath()).Chosen() {
 				c.WriteClipboard(path.Join(f.cwd, names[0]))

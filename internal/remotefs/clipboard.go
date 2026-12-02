@@ -2,6 +2,7 @@ package remotefs
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -38,13 +39,9 @@ func StageClipboardFiles(ctx context.Context, c *sftp.Client, srcs []string, dir
 		if err != nil {
 			return nil, err
 		}
-		switch {
-		case fi.Mode().IsRegular():
-			err = downloadFile(c, src, dst, fi, cnt, os.O_EXCL)
-		case fi.IsDir():
+		err = stageClipboardEntry(c, src, dst, fi, cnt)
+		if err == nil && fi.IsDir() {
 			err = stageClipboardDir(c, src, dst, cnt)
-		default:
-			err = &UnsupportedFileError{Path: src}
 		}
 		if err != nil {
 			return nil, err
@@ -55,29 +52,40 @@ func StageClipboardFiles(ctx context.Context, c *sftp.Client, srcs []string, dir
 }
 
 func stageClipboardDir(c *sftp.Client, src, dst string, cnt *counter) error {
-	if err := os.Mkdir(dst, 0o755); err != nil {
-		return err
-	}
 	return walkRemote(cnt.ctx, c, src, func(p string, fi fs.FileInfo) error {
 		rel, ok := strings.CutPrefix(p, src+"/")
 		if !ok {
-			return &UnsafeEntryError{p}
+			return &UnsafeClipboardNameError{Name: p}
 		}
 		target, err := stageClipboardPath(dst, rel)
 		if err != nil {
 			return err
 		}
-		if fi.IsDir() {
-			return os.Mkdir(target, 0o755)
-		}
-		return downloadFile(c, p, target, fi, cnt, os.O_EXCL)
+		return stageClipboardEntry(c, p, target, fi, cnt)
 	})
+}
+
+func stageClipboardEntry(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) error {
+	var err error
+	switch {
+	case fi.IsDir():
+		err = os.Mkdir(dst, 0o755)
+	case fi.Mode().IsRegular():
+		err = downloadFile(c, src, dst, fi, cnt, os.O_EXCL)
+	default:
+		return &UnsupportedFileError{Path: src}
+	}
+	var localErr *os.PathError
+	if errors.Is(err, fs.ErrExist) && errors.As(err, &localErr) && localErr.Path == dst {
+		return &ClipboardNameConflictError{Path: src}
+	}
+	return err
 }
 
 func stageClipboardPath(dir, rel string) (string, error) {
 	local := filepath.FromSlash(rel)
 	if !filepath.IsLocal(local) || rel == "." {
-		return "", &UnsafeEntryError{rel}
+		return "", &UnsafeClipboardNameError{Name: rel}
 	}
 	if windowsNames {
 		for _, part := range strings.Split(rel, "/") {
@@ -87,6 +95,18 @@ func stageClipboardPath(dir, rel string) (string, error) {
 		}
 	}
 	return filepath.Join(dir, local), nil
+}
+
+// UnsafeClipboardNameError describes a remote name that cannot be staged safely.
+type UnsafeClipboardNameError struct{ Name string }
+
+func (e *UnsafeClipboardNameError) Error() string { return "unsafe remote file name: " + e.Name }
+
+// ClipboardNameConflictError describes an entry whose local name is already in use.
+type ClipboardNameConflictError struct{ Path string }
+
+func (e *ClipboardNameConflictError) Error() string {
+	return "conflicting clipboard file name: " + e.Path
 }
 
 // UnsupportedFileError describes a selection that is neither a file nor a folder.

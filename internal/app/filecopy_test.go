@@ -21,11 +21,12 @@ func TestRemoteClipboardCopyMenuAndShortcut(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.SetLocale("en")
-	if menu := tableMenu(t, tt, "alpha.txt"); !slices.Contains(menu, locales.CopyToClipboard()) {
-		t.Fatalf("copy action missing from %q", menu)
+	menu := tableMenu(t, tt, "alpha.txt")
+	if copyIndex := slices.Index(menu, locales.Copy()); copyIndex < 0 || slices.Index(menu, locales.RightClickPaste()) != copyIndex+1 {
+		t.Fatalf("copy should be immediately before paste in %q", menu)
 	}
 	tt.SetClipboard("original")
-	if err := tt.ChooseMenuItem(locales.CopyToClipboard()); err != nil {
+	if err := tt.ChooseMenuItem(locales.Copy()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "original" {
@@ -178,7 +179,7 @@ func TestRemoteClipboardCopyMenuShots(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
 		p.SetLocale(lang)
 		tt.Frame()
-		if menu := tableMenu(t, tt, "alpha.txt"); !slices.Contains(menu, locales.CopyToClipboard()) {
+		if menu := tableMenu(t, tt, "alpha.txt"); !slices.Contains(menu, locales.Copy()) {
 			t.Fatalf("%s copy action missing from %q", lang, menu)
 		}
 		saveShot(t, tt, "sftp-copy-menu-"+lang+".png")
@@ -285,6 +286,43 @@ func TestRemoteClipboardCopyLinuxFormats(t *testing.T) {
 	gnome, err := data.Read(gnomeCopiedFiles)
 	if err != nil || string(gnome) != "copy\n"+strings.Join(uris, "\n") {
 		t.Fatalf("GNOME copy data = %q, %v", gnome, err)
+	}
+}
+
+func TestRemoteClipboardCopySupersedesActiveCopies(t *testing.T) {
+	a, _ := testApp(t)
+	q := &a.transfers
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	running := &transferJob{copyID: 1, state: transferRunning, cancel: cancel}
+	waiting := &transferJob{copyID: 2, state: transferWaiting}
+	other := &transferJob{state: transferWaiting}
+	q.jobs = []*transferJob{running, waiting, other}
+	q.clipboardID = 2
+	if id := q.nextClipboardCopy(); id != 3 || ctx.Err() != context.Canceled || waiting.state != transferCanceled || other.state != transferWaiting {
+		t.Fatalf("copy %d: running %v, waiting %v, other %v", id, ctx.Err(), waiting.state, other.state)
+	}
+}
+
+func TestCleanClipboardCopies(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("TMP", tmp)
+	stale, err := os.MkdirTemp(tmp, clipboardTempPrefix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stale, "staged.txt"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	other, err := os.MkdirTemp(tmp, "other-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	CleanClipboardCopies()
+	assertClipboardDirRemoved(t, stale)
+	if _, err := os.Stat(other); err != nil {
+		t.Fatalf("unrelated directory was removed: %v", err)
 	}
 }
 
