@@ -137,6 +137,13 @@ func (a *App) connect(s *Session, secret string) {
 	// open. One that dies is closed, which ends the shells, so the
 	// session shows "Connection lost" (paneExited).
 	opts.KeepAlive = a.keepAlive()
+	// The keys of the key manager the hosts on the way log in with, read
+	// from the credential store as the goroutine starts (sshkeys.go).
+	loadKeys, err := a.keyLoader(s.Host)
+	if err != nil {
+		s.status, s.err = statusFailed, err
+		return
+	}
 	h := *s.Host
 	spec := a.shellSpec(&h) // here, on the UI thread, which owns the settings
 	passphrase := a.storedPassphrase(s.Host)
@@ -163,7 +170,17 @@ func (a *App) connect(s *Session, secret string) {
 		if passphrase != nil {
 			opts.Passphrase = passphrase(ctx)
 		}
+		var keys keySecrets
+		if loadKeys != nil {
+			var err error
+			if keys, err = loadKeys(ctx); err != nil {
+				fail(err)
+				return
+			}
+			keys.fill(&h, &opts)
+		}
 		client, err := sshx.Dial(&h, opts)
+		keys.wipe() // parsed into the signers: the bytes are not needed
 		if err != nil {
 			fail(err)
 			return
@@ -482,6 +499,9 @@ func describeError(err error) string {
 		return msg
 	}
 	if msg, ok := describeAgentError(err); ok {
+		return msg
+	}
+	if msg, ok := describeKeyError(err); ok {
 		return msg
 	}
 	switch {
