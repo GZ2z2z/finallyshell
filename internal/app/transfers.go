@@ -96,6 +96,7 @@ type transferQueue struct {
 
 	clipboardID   uint64         // latest user request across all sessions
 	clipboardRoot string         // private directory for all copy attempts this run
+	clipboardLock *os.File       // lock file held open in clipboardRoot (filecopy.go)
 	clipboardDir  string         // directory backing the last successful copy
 	clipboardRefs map[string]int // clipboard, pending confirmations, and uploads
 	clipboardIO   sync.WaitGroup // workers reading, staging, or removing clipboard files

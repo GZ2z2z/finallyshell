@@ -1727,9 +1727,12 @@ To paste remote files or folders into a local file manager, select them
 in the file table and choose **Copy**, or press Cmd+C
 (Ctrl+C on Windows and Linux) with the table focused. Follow the copy
 in the transfer queue and paste when it finishes. The app keeps the
-temporary copies until the next successful copy or until you quit. If you
+temporary copies, in a `finallyshell-clipboard-` folder in the system's
+temporary folder, until the next successful copy or until you quit. If you
 paste them into a remote folder in Finallyshell, the app keeps the files
-until that upload finishes.
+until that upload finishes. At startup the app deletes such folders left
+by instances that have exited, for example after a crash, and keeps those
+of instances still running.
 
 ### Archive transfer
 

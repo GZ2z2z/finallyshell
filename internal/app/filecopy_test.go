@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/locales"
 
@@ -306,24 +307,98 @@ func TestRemoteClipboardCopySupersedesActiveCopies(t *testing.T) {
 
 func TestCleanClipboardCopies(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
-	t.Setenv("TMP", tmp)
-	stale, err := os.MkdirTemp(tmp, clipboardTempPrefix)
-	if err != nil {
-		t.Fatal(err)
+	now := time.Now()
+	old := now.Add(-2 * clipboardRootGrace)
+	root := func(name string, lock bool, mtime time.Time) (string, *os.File) {
+		t.Helper()
+		dir := filepath.Join(tmp, clipboardTempPrefix+name)
+		if err := os.MkdirAll(filepath.Join(dir, "1"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "1", "staged.txt"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var f *os.File
+		if lock {
+			var err error
+			if f, err = lockClipboardRoot(filepath.Join(dir, clipboardLockName)); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { f.Close() })
+		}
+		if err := os.Chtimes(dir, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+		return dir, f
 	}
-	if err := os.WriteFile(filepath.Join(stale, "staged.txt"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	live, _ := root("live", true, old)          // another running instance
+	crashed, lock := root("crashed", true, old) // its instance has exited
+	lock.Close()
+	unlocked, _ := root("unlocked", false, old) // no lock file at all
+	fresh, _ := root("fresh", false, now)       // just created, not yet locked
 	other, err := os.MkdirTemp(tmp, "other-")
 	if err != nil {
 		t.Fatal(err)
 	}
-	CleanClipboardCopies()
-	assertClipboardDirRemoved(t, stale)
-	if _, err := os.Stat(other); err != nil {
-		t.Fatalf("unrelated directory was removed: %v", err)
+	target := t.TempDir()
+	if err := os.Symlink(target, filepath.Join(tmp, clipboardTempPrefix+"link")); err != nil {
+		t.Fatal(err)
 	}
+
+	cleanClipboardCopies(tmp, now)
+	assertClipboardDirRemoved(t, crashed)
+	assertClipboardDirRemoved(t, unlocked)
+	for _, dir := range []string{filepath.Join(live, "1", "staged.txt"), fresh, other, target, filepath.Join(tmp, clipboardTempPrefix+"link")} {
+		if _, err := os.Lstat(dir); err != nil {
+			t.Errorf("%s was removed: %v", dir, err)
+		}
+	}
+}
+
+func TestRemoteClipboardCopyRootLockAndRecreate(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("TMP", tmp)
+	t.Setenv("TEMP", tmp)
+	a, p, tt, _, _ := newSearchFixture(t)
+	copyAlpha := func(n int) string {
+		t.Helper()
+		tt.ClickAt(rowCenter(t, tt, "alpha.txt"))
+		tt.Key(ui.Cmd, ui.KeyC)
+		tt.Frame()
+		p.until(t, "copy", func() bool { return len(a.transfers.jobs) == n && a.transfers.jobs[n-1].finished() })
+		dir := a.transfers.clipboardDir
+		if job := a.transfers.jobs[n-1]; job.err != nil || dir == "" {
+			t.Fatalf("copy %d failed: %v", n, job.err)
+		}
+		assertClipboardFiles(t, tt, filepath.Join(dir, "alpha.txt"))
+		return dir
+	}
+	first := copyAlpha(1)
+	root := filepath.Dir(first)
+	if filepath.Dir(root) != tmp || !strings.HasPrefix(filepath.Base(root), clipboardTempPrefix) {
+		t.Fatalf("staging root %q is not in %q", root, tmp)
+	}
+	// A second instance starting up later keeps this one's root.
+	cleanClipboardCopies(tmp, time.Now().Add(2*clipboardRootGrace))
+	if _, err := os.Stat(filepath.Join(first, "alpha.txt")); err != nil {
+		t.Fatalf("cleanup removed a running instance's copy: %v", err)
+	}
+
+	// A temp cleaner removes the root from under the running app.
+	if err := os.RemoveAll(root); err != nil {
+		t.Fatal(err)
+	}
+	second := copyAlpha(2)
+	newRoot := filepath.Dir(second)
+	if newRoot == root {
+		t.Fatal("the removed root was reused")
+	}
+	if !clipboardRootInUse(filepath.Join(newRoot, clipboardLockName)) {
+		t.Fatal("the recreated root is not marked as in use")
+	}
+	a.CloseAll()
+	assertClipboardDirRemoved(t, newRoot)
 }
 
 func assertClipboardFiles(t *testing.T, tt *ui.Tester, want ...string) {
