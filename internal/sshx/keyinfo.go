@@ -2,7 +2,8 @@ package sshx
 
 import (
 	"bytes"
-	"crypto/dsa" //nolint:staticcheck // to tell the length of an old DSA key
+	//lint:ignore SA1019 to tell the length of an old DSA key
+	"crypto/dsa"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/rsa"
