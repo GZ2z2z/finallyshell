@@ -560,6 +560,7 @@
   "appearanceNote": "System follows your computer's light or dark appearance. The terminal keeps its own color scheme (Terminal › Color scheme).",
   "options": "Options",
   "optionsGeneral": "General",
+  "optionsLayout": "Layout",
   "optionsTerminal": "Terminal",
   "optionsMouse": "Mouse",
   "optionsShortcuts": "Shortcuts",
@@ -1551,6 +1552,75 @@
   "movePanelBottom": "Move panel to bottom",
   "moveMonitorRight": "Move to right side",
   "moveMonitorLeft": "Move to left side",
+  "layoutMenuItem": "Layout…",
+  "layoutHint": "Drag a block to another place; the main window follows at once.",
+  "layoutBlockMonitor": "Server monitor",
+  "layoutBlockSessions": "Session list",
+  "layoutBlockPanel": "Bottom panel",
+  "layoutBlockMonitorShort": "Monitor",
+  "layoutBlockSessionsShort": "Sessions",
+  "layoutBlockPanelShort": "Panel",
+  "layoutBlockMonitorInline": "the server monitor",
+  "layoutBlockSessionsInline": "the session list",
+  "layoutBlockPanelInline": "the bottom panel",
+  "layoutTerminal": "Terminal",
+  "layoutFixed": "Fixed",
+  "layoutPositionOf": "Position of {block}",
+  "@layoutPositionOf": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutSlotLeftTop": "Left column, top",
+  "layoutSlotLeftBottom": "Left column, bottom",
+  "layoutSlotRightTop": "Right column, top",
+  "layoutSlotRightBottom": "Right column, bottom",
+  "layoutSlotUnderTerminal": "Under the terminal",
+  "layoutPresets": "Presets",
+  "layoutPresetDefault": "Default",
+  "layoutPresetSessionsTop": "Sessions on top",
+  "layoutPresetPanelRight": "Panel right",
+  "layoutPresetMonitorRight": "Monitor right",
+  "layoutRestoreDefaults": "Restore defaults",
+  "layoutLocalNote": "Positions and sizes are saved on this computer only, not synced.",
+  "layoutOriginalPlace": "Original place",
+  "layoutDragHint": "Drop on a place outlined in blue · Esc cancels",
+  "layoutDropTo": "Drop: {slot}",
+  "@layoutDropTo": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutDropBack": "Drop: back where it was",
+  "layoutDropSwap": "Drop: {slot} · swaps with {block}",
+  "@layoutDropSwap": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutDropPush": "Drop: {slot} · {block} goes to {to}",
+  "@layoutDropPush": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "block": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "scToggleBottomPanel": "Show or hide the bottom panel",
   "panelTabLabel": "{session} | {tab}",
   "tabCommands": "Commands",

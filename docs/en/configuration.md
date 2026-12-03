@@ -208,16 +208,17 @@ default.
 | `geoLocations` | `on` shows where IP addresses are, from the downloaded ip2region data; `off` hides it (also "Don't Ask Again"). | Not asked yet: the Network tab asks. |
 | `geoLocationsV6` | The same for the IPv6 data. | Asked the first time an IPv6 peer shows. |
 | `geoOnline` | `true` looks up online (ip-api.com) the addresses the data has no city or ISP for. | Off. |
-| `sidebarWidth`, `treeWidth` | Widths of the sidebar and the file panel's folder tree, as last dragged. | The app's defaults. |
-| `monitorPercent`, `terminalPercent` | The server monitor's share of the sidebar and the terminal's share of the main area, in percent. | The app's defaults. |
+| `sidebarWidth`, `treeWidth` | Widths of the left column and the file panel's folder tree, as last dragged. | The app's defaults. |
+| `monitorPercent`, `terminalPercent` | The share of the left column's height its top place takes (the server monitor's, by default), and the terminal's share above the place under it, in percent. | The app's defaults. |
 | `monitorHidden` | The parts of the server monitor hidden from its context menu, for every host: any of `uptime`, `cpu`, `processes`, `network`, `latency`, `disks`, such as `["processes", "disks"]`. A part added in a later version shows until hidden. | Every part shows. |
 | `procListPercent`, `procFieldsPercent` | In the Processes tab, the process list's share above the details, and the details' fields' share beside the environment variables, in percent. | The app's defaults. |
 | `netListPercent` | In the Network tab, the table's share above the connections and trace tabs, in percent. | The app's defaults. |
 | `bottomPanelHidden` | `true` collapses the bottom panel under the terminal to its row of tabs, or, on the right, hides its column. | Open. |
-| `bottomPanelSide` | `right` puts the bottom panel in a column on the terminal's right. | `""`, under the terminal. |
-| `rightPanelWidth` | Width of the column on the terminal's right, in DIPs, as last dragged. | The app's default (460). |
-| `monitorSide` | `right` puts the server monitor at the top of the column on the terminal's right; the session list then fills the left column. | `""`, at the top left. |
-| `rightMonitorPercent` | The server monitor's share of the right column's height, above the bottom panel, when both are there, in percent. | The app's default (45). |
+| `monitorSlot`, `sessionListSlot`, `bottomPanelSlot` | Where the server monitor, the session list and the bottom panel are (the Layout page of the options): `leftTop`, `leftBottom`, `rightTop`, `rightBottom` or `underTerminal`. The monitor and the session list take any but `underTerminal`; the panel takes `underTerminal`, `rightTop` or `rightBottom`. Two blocks in one place, a block in a place it may not take, or one of the three missing, reads as the default. | The monitor `leftTop`, the session list `leftBottom`, the panel `underTerminal`; a file without the three reads `bottomPanelSide` and `monitorSide` instead. |
+| `bottomPanelSide` | Replaced by `bottomPanelSlot`, read only from a file without the slots: `right` puts the bottom panel at the bottom of the right column. Still written beside the slots (`right` while the panel is in the right column), for older versions of the app. | `""`, under the terminal. |
+| `rightPanelWidth` | Width of the column on the terminal's right, in DIPs, as last dragged, whichever blocks are in it: at least 410 while the panel is there, 180 otherwise. | The app's default (460). |
+| `monitorSide` | Replaced by `monitorSlot`, read only from a file without the slots: `right` puts the server monitor at the top of the right column. Still written beside the slots (`right` while the monitor is in the right column), for older versions of the app, which show the session list in the left column wherever it is. | `""`, at the top left. |
+| `rightMonitorPercent` | The share of the right column's height its top place takes, when both its places are taken, in percent. | The app's default (45). |
 | `commandEditorShown` | `true` shows the command editor in the Commands tab. | Hidden. |
 | `commandEditorWidth` | The command editor's width beside the command buttons, in DIPs, as last dragged. | The app's default (460). |
 | `commandEditorPercent` | The command buttons' share of the Commands tab's height above the command editor, where the tab is too narrow to have it beside them, in percent. | The app's default (40). |
@@ -261,7 +262,8 @@ Each settings key is either synced or kept on each computer; the lists are
 local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `procListPercent`, `procFieldsPercent`, `netListPercent`,
 `monitorHidden`, `bottomPanelHidden`, `bottomPanelSide`, `rightPanelWidth`,
-`monitorSide`, `rightMonitorPercent`, `commandEditorShown`,
+`monitorSide`, `rightMonitorPercent`, `monitorSlot`, `sessionListSlot`,
+`bottomPanelSlot`, `commandEditorShown`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `termBackground`, `localShell`, `sshAgent`, `downloadDir`,
 `askDownloadDir`, `sftpQuickDelete`, `noConfirmSftpQuickDelete`, `sync`,

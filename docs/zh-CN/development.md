@@ -182,7 +182,11 @@ internal/
   fileicons/         VS Code 文件图标主题：读 VSIX 和扩展目录、按名字找图标、字体转换、安装和查找已装的主题；bundled/ 是内置的 Material 和 Seti，languages_gen.go 是 VS Code 的语言表，internal/gen 生成它们
   widgets/           可复用的小控件：图标按钮、用量条、折线图、表单行、左侧导航加页面（nav.go）
   app/               界面和状态
-    app.go           App 状态、整体布局、打开/关闭会话
+    app.go           App 状态、打开/关闭会话
+    layout.go        主窗口布局的模型：可移动的各块、每块能去的位置、移动一块（交换，再去第一个空位）、预设、从设置和旧文件读出布局
+    layoutview.go    按布局搭出主窗口：各栏、终端和终端下方的位置、最小尺寸、窗口窄时把各栏收窄
+    rightcolumn.go   终端右边的一栏：宽度、在右栏隐藏的面板、右键菜单的移到右边和移回
+    options_layout.go 选项的“布局”页：缩略图和拖动、下拉框、预设、恢复默认
     session.go       一个会话：连接、终端、监控、SFTP；错误信息的翻译
     sidebar.go       左侧：监控面板、竖向会话列表
     conntree.go      左侧面板的“连接”页：两页之间的切换、连接管理器的树（只有一列）、记住展开的文件夹
