@@ -137,14 +137,15 @@ func TestKeyManagerButton(t *testing.T) {
 }
 
 // At the manager's default width the toolbar holds every button, Keys
-// last, in both languages, with room to spare: at least 15% of what the
-// buttons take is free before "Show deleted", and with text 20% larger,
-// as wider fonts than the tests' draw it, none goes into the overflow
-// menu either.
+// last, in both languages, with text up to 35% larger than the tests'
+// fonts draw it (wider fonts, as CI's, or a larger text size), and at
+// least 10% of what the buttons take is free before "Show deleted": the
+// folder filter and the search field give way first. At 50% larger the
+// buttons still fit.
 func TestManagerToolbarFits(t *testing.T) {
 	saved := *lightTheme
 	t.Cleanup(func() { *lightTheme = saved })
-	for _, scale := range []float32{1, 1.2} {
+	for _, scale := range []float32{1, 1.2, 1.35, 1.5} {
 		*lightTheme = saved
 		lightTheme.FontSize *= scale
 		for _, loc := range []string{"", "zh-Hans"} {
@@ -155,13 +156,13 @@ func TestManagerToolbarFits(t *testing.T) {
 			km, ok := tt.AccessByRole(ui.RoleButton, locales.KeyManagerTitle())
 			box, _ := tt.AccessByRole(ui.RoleCheckBox, locales.ShowDeleted())
 			if !ok || km.Bounds.W == 0 {
-				t.Errorf("text ×%.1f %q: Keys in the overflow; texts %q", scale, loc, tt.Texts())
+				t.Errorf("text ×%.2f %q: Keys in the overflow; texts %q", scale, loc, tt.Texts())
 				continue
 			}
 			used := km.Bounds.X + km.Bounds.W - first.Bounds.X
 			free := box.Bounds.X - (km.Bounds.X + km.Bounds.W)
-			if scale == 1 && free < 0.15*used {
-				t.Errorf("%q: %.0f free for %.0f of buttons", loc, free, used)
+			if scale <= 1.35 && free < 0.10*used {
+				t.Errorf("text ×%.2f %q: %.0f free for %.0f of buttons", scale, loc, free, used)
 			}
 		}
 	}

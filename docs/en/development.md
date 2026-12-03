@@ -417,6 +417,7 @@ internal/
                      the Terminal › Font, Color scheme and Background image pages and their previews
     editor.go        connection editor window: a.newConnection(), a.editConnection(h), validation and saving
     editor_keys.go   the editor's Key select: a key of the key manager, "Key file", a key this computer does not have
+    manager_toolbar.go the connection manager's toolbar: the folder filter and the search field give way, from the buttons' measured width, before a button goes into the overflow menu
     keymanager.go    the key manager window: the list, the detail line, deleting a key
     keyimport.go     the key manager's Import key and Edit key dialog: reading the file, the checks, writing the store and keys.json
     sshkeys.go       the key manager's keys: the hosts using one, reading them off the UI thread as a session connects, the missing-key errors

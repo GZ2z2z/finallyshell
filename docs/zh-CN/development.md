@@ -242,6 +242,7 @@ internal/
                      “终端 › 字体”“配色”“背景图片”三页和它们的预览
     editor.go        连接编辑器窗口：a.newConnection()、a.editConnection(h)，校验和保存
     editor_keys.go   编辑器的“密钥”下拉框：密钥管理里的私钥、“私钥文件”、这台电脑上没有的私钥
+    manager_toolbar.go 连接管理器的工具栏：按量出的按钮宽度先缩窄文件夹筛选和搜索框，再把按钮收进溢出菜单
     keymanager.go    密钥管理窗口：列表、详情那一行、删除私钥
     keyimport.go     密钥管理的“导入密钥”“编辑密钥”对话框：读文件、检查、写凭据存储和 keys.json
     sshkeys.go       密钥管理的私钥：哪些主机在用、连接时在界面线程之外读取、缺少私钥的错误
