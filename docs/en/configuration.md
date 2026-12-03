@@ -20,6 +20,7 @@ behind each setting.
 - [commandeditor.txt](#commandeditortxt)
 - [updater.json](#updaterjson)
 - [Updates in mygo.json](#updates-in-mygojson)
+- [Keys of the key manager](#keys-of-the-key-manager)
 - [Where passwords are stored](#where-passwords-are-stored)
 
 ## Config directory
@@ -36,6 +37,7 @@ instead.
 | `hosts.v1.json` | The original file, kept when a version 1 `hosts.json` is migrated. |
 | `hosts.json.broken-<date-time>` | A copy of a `hosts.json` that could not be read. |
 | `settings.json` | The options (see below). |
+| `keys.json` | The key manager's keys: names, types, fingerprints, no key material (see [Keys of the key manager](#keys-of-the-key-manager)). Not synced. |
 | `known_hosts` | Host keys you have trusted. |
 | `background-<time>.<extension>` | The copy of the terminal background image. |
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |
@@ -115,7 +117,9 @@ credential store (see [Where passwords are stored](#where-passwords-are-stored))
 ### Folders, deleted hosts and other fields
 
 - `auth` is how the host logs in: `password`, `key` (with the private key
-  file in `keyPath`) or `agent`, the keys of the SSH agent at `sshAgent`
+  file in `keyPath`, or a key of the key manager in `keyId` and
+  `keyFingerprint`, see [Keys of the key manager](#keys-of-the-key-manager))
+  or `agent`, the keys of the SSH agent at `sshAgent`
   in [settings.json](#settingsjson), with no password or passphrase
   stored. Versions before SSH agent support read `agent` as `password`:
   a host synced to such a version asks for a password there, and saving it
@@ -389,6 +393,55 @@ the key they must be signed with.
 - `github` is the repository whose latest release the app reads the
   update manifests from.
 
+## Keys of the key manager
+
+The keys of the [key manager](features.md#key-manager) are in two places,
+both on this computer only: neither is in `hosts.json` or in the sync
+payload, and "Include saved passwords" does not include them.
+
+`keys.json`, in the config directory, lists them, with nothing secret:
+
+```json
+{
+  "version": 1,
+  "keys": [{
+    "id": "k5f0c2a9e41b7d388", "name": "prod-deploy", "type": "ED25519", "bits": 256,
+    "fingerprint": "SHA256:q3VfZt…", "encrypted": true, "createdAt": "2026-12-01T09:00:00+08:00"
+  }]
+}
+```
+
+`id` is random, `type` is `RSA`, `ECDSA`, `ED25519` or `DSA`, `bits` the
+length (missing when not known), `fingerprint` the SHA256 fingerprint of
+the public key, and `encrypted` says the key has a passphrase.
+
+The key file's content and its passphrase are in the credential store
+(see [Where passwords are stored](#where-passwords-are-stored)). MyGo
+keeps at most 2,560 bytes in an entry on every system (`mygo.MaxSecretSize`,
+what Windows' Credential Manager allows; the Keychain and the Secret
+Service take more, but MyGo refuses more everywhere), less than an RSA
+4096 key in PEM, so a key is split over several entries:
+
+- `sshkey/<key ID>/<generation>/<n>`, n from 0: the parts, at most 2,048
+  bytes each, of `{"key": <the file, base64>, "passphrase": "…"}`;
+- `sshkey/<key ID>`: written last, `v1 <generation> <parts> <SHA-256 of
+  the whole, hex>`.
+
+A key is used only when its last entry is there and every part matches
+its checksum: a write that stopped half way is never used, and the app
+deletes the parts it wrote. Replacing a key's content (Edit) writes the
+parts of a new generation, then the last entry, then deletes the old
+parts, so a failure keeps the old key. Deleting deletes the last entry
+first, then the parts. An RSA 4096 key takes three parts.
+
+A host that uses a key has `keyId`, the key's `id`, and
+`keyFingerprint`, its fingerprint, in `hosts.json`, and no `keyPath`. On
+another computer, as after a sync, the key has another ID: the host then
+uses the key with the same fingerprint, and says the key is missing
+until there is one. Versions without the key manager keep both fields,
+as they keep every field they do not know, and see such a host as a key
+host without a key file.
+
 ## Where passwords are stored
 
 Passwords and private key passphrases are stored with MyGo's
@@ -401,6 +454,8 @@ same entries, as they share `hosts.json`. The keys are:
 - `host/<host ID>/passphrase`: the private key passphrase;
 - `host/<host ID>/proxy-password`: the password of this host's SOCKS5 or
   HTTP proxy;
+- `sshkey/<key ID>` and `sshkey/<key ID>/…`: a key of the key manager
+  with its passphrase (see [Keys of the key manager](#keys-of-the-key-manager));
 - `sync/password`: the sync password (see [Sync](features.md#sync));
 - `sync/<service>/credential`: the token, password or secret access key of
   the sync service (`gist`, `webdav` or `s3`).

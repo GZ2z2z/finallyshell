@@ -199,6 +199,12 @@ type App struct {
 	// The connection editor's fields, while its window is open.
 	editor *connEditor
 
+	// The key manager's keys (keys.json), how they are saved, which
+	// tests replace, and its window (sshkeys.go, keymanager.go).
+	keys     *config.KeyRing
+	saveKeys func(*config.KeyRing) error
+	keyUI    keyManagerState
+
 	// The import window's state (import.go); its sources,
 	// allImportSources() unless tests replace them, and the kind of the
 	// one chosen last, "" for the first.
@@ -304,12 +310,14 @@ func New(plat Platform) *App {
 		network:         networkUI{listPct: defaultNetListPct},
 		saveHosts:       config.SaveHosts,
 		saveSettings:    config.SaveSettings,
+		saveKeys:        config.SaveKeys,
 
 		importSources: allImportSources(),
 		home:          homeDir,
 		newRemote:     syncRemote,
 	}
 	a.hosts, _ = config.LoadHosts()
+	a.keys, _ = config.LoadKeys()
 	a.settings = config.LoadSettings()
 	a.loadAppearance()
 	a.restoreLayout()

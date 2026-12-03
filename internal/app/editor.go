@@ -57,6 +57,7 @@ const (
 	fieldUser
 	fieldKeyPath
 	fieldTermType
+	fieldKey // the key of the key manager (editor_keys.go)
 )
 
 // page is the editor's page that shows f.
@@ -81,7 +82,8 @@ type connEditor struct {
 	user                    string
 	password                string
 	keyPath, passphrase     string
-	remember                bool // in the system's credential store
+	key                     keyChoice // the key of the key manager, or the key file (editor_keys.go)
+	remember                bool      // in the system's credential store
 	monitor                 bool
 	termType                string
 	backspace               config.BackspaceKey
@@ -146,9 +148,13 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 			ed.auth = config.AuthPassword
 			ed.password = a.passwords[h.ID]
 		}
+		ed.key = a.keyChoiceOf(h)
 		ed.remember = h.RemembersPassword()
 		ed.monitor = h.MonitorEnabled()
 		ed.termType, ed.backspace, ed.delete, ed.encoding = h.TermType, h.Backspace, h.Delete, h.Encoding
+	}
+	if h == nil || h.Auth != config.AuthKey {
+		ed.key = a.defaultKeyChoice()
 	}
 	ed.proxy = a.proxyFieldsOf(h)
 	ed.tunnels = newTunnelEditor(h)
@@ -184,8 +190,11 @@ func (ed *connEditor) problems() map[editorField]string {
 	if strings.TrimSpace(ed.user) == "" {
 		errs[fieldUser] = locales.ErrUserRequired()
 	}
-	if ed.auth == config.AuthKey && strings.TrimSpace(ed.keyPath) == "" {
+	if ed.auth == config.AuthKey && ed.key.file() && strings.TrimSpace(ed.keyPath) == "" {
 		errs[fieldKeyPath] = locales.ErrKeyFileRequired()
+	}
+	if ed.auth == config.AuthKey && ed.key.missing {
+		errs[fieldKey] = locales.ErrKeyNotHereEditor(shortFingerprint(ed.key.fingerprint))
 	}
 	if !validTermType(strings.TrimSpace(ed.termType)) {
 		errs[fieldTermType] = locales.ErrTermTypeInvalid()
@@ -200,9 +209,10 @@ func (ed *connEditor) problems() map[editorField]string {
 func (a *App) saveEditor() {
 	ed := a.editor
 	ed.checked = true
+	a.refreshKeyChoice(ed)
 	if errs := ed.problems(); len(errs) > 0 {
 		first, here := "", false
-		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldUser, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
+		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldUser, fieldKey, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
 			if errs[f] != "" {
 				first = cmp.Or(first, f.page())
 				here = here || f.page() == ed.nav.Page
@@ -233,9 +243,13 @@ func (a *App) saveEditor() {
 	switch ed.auth {
 	case config.AuthKey:
 		h.KeyPath, secret = strings.TrimSpace(ed.keyPath), ed.passphrase
+		if !ed.key.file() { // the passphrase is kept with the key
+			h.KeyPath, secret = "", ""
+		}
 	case config.AuthAgent:
 		secret = ""
 	}
+	a.saveKeyChoice(h, ed)
 	a.keepLogin(h, secret, ed.remember, ed.readingSecret)
 	h.NoMonitor = !ed.monitor
 	h.TermType, h.Backspace, h.Delete, h.Encoding = strings.TrimSpace(ed.termType), ed.backspace, ed.delete, ed.encoding
@@ -370,6 +384,10 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 			case config.AuthAgent:
 				a.agentField(c, ed)
 			case config.AuthKey:
+				a.keySelectField(c, ed, errs)
+				if !ed.key.file() {
+					break
+				}
 				ui.Field(c, locales.FieldKeyFile(), func() {
 					ui.Row(c).Gap(8).Children(func() {
 						input(ui.TextInput(c, &ed.keyPath).Placeholder("~/.ssh/id_ed25519").Grow(1).MinWidth(0))
@@ -386,7 +404,7 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 					input(ui.TextInput(c, &ed.password).Password())
 				})
 			}
-			if ed.auth != config.AuthAgent {
+			if ed.auth == config.AuthPassword || ed.auth == config.AuthKey && ed.key.file() {
 				a.rememberField(c, &ed.remember, ed.auth == config.AuthKey)
 			}
 		})

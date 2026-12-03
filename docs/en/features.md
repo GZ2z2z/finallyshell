@@ -15,6 +15,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
 - [New tab and quick connect](#new-tab-and-quick-connect)
 - [Local terminal](#local-terminal)
 - [Connection manager](#connection-manager)
+- [Key manager](#key-manager)
 - [Import connections](#import-connections)
   - [From FinalShell](#from-finalshell)
   - [From Xshell](#from-xshell)
@@ -474,6 +475,8 @@ Toolbar:
   selected, in the folder that connection is in.
 - Collapse all, Expand all.
 - Import: import connections from another client (see below).
+- Keys ("Key manager"): the private keys connections choose by name (see
+  [Key manager](#key-manager)).
 - Show deleted.
 - A folder filter: "All", or only one folder.
 - A search box.
@@ -559,6 +562,77 @@ connection manager shows and selects the connection right away.
 
 The main window's [Connections page](#connections-page) shows the same
 tree, and what changes in one shows in the other at once.
+
+## Key manager
+
+"Keys" in the connection manager's toolbar opens the key manager, a
+window modal to the connection manager. A private key is imported once,
+with its passphrase, into the system's credential store (the Keychain on
+macOS, the Credential Manager on Windows, the Secret Service on Linux);
+connections then choose it by name. The original file is not needed
+afterwards: it can be moved or deleted. Keys are not in `hosts.json`
+and are not synced (see [Keys of the key manager](configuration.md#keys-of-the-key-manager)).
+
+The window lists the keys by name, with their type (RSA, ECDSA, ED25519)
+and length. Under the list, the chosen key's SHA256 fingerprint (the
+same as `ssh-keygen -l` and the server's `authorized_keys` show; the
+whole one is its tooltip), whether it has a passphrase, and how many
+connections use it. Beside it are Import…, Edit and Delete; Edit and
+Delete are disabled while no key is chosen, and double-clicking a key is
+Edit. There is only a Close button: each change takes effect in its own
+dialog. With no key the list says "No keys yet. Click “Import…” to add
+one."
+
+**Import…** opens "Import key": the private key file, typed or chosen
+with "Browse…", whose type, length and whether it has a passphrase show
+under it as soon as it is read; a name, filled in from the file name
+(without `.pem`, `.key`), which no other key may have; and the
+passphrase, only for a key that has one, which is required and checked
+when Import is pressed: a wrong one says "Wrong passphrase for the
+private key" under the field and the dialog stays open. The app reads
+what it reads for key files: OpenSSH keys and PEM keys (RSA, ECDSA,
+Ed25519, DSA), with or without a passphrase. Refused, with the reason
+under the field: a public key or a certificate ("This is a public key"),
+a file that is no key the app can read (PuTTY `.ppk` files included, as
+key file logins do not read them either), a file larger than 64 KB, and
+a key already imported, whose name the message gives (keys are compared
+by fingerprint; a PEM key with a passphrase is compared once its
+passphrase is given).
+
+**Edit** opens the same dialog as "Edit key": the name can change, and
+"Replace with" takes another key file (key rotation), with its passphrase
+if it has one. Connections refer to a key by its ID, so both apply at
+once to every connection using it; replacing the content also gives
+those connections the new fingerprint, which their copies on other
+devices follow.
+
+**Delete** asks first. When connections use the key, the question says
+how many and names them, as they will not be able to log in; it then
+deletes the key from the credential store, then from the list.
+
+In the [connection editor](#ssh-connection) a connection that logs in
+with a private key has a **Key** select: the keys by name, with their
+type and length, and, last, "Key file", which brings back the key file
+row with its passphrase, as before. With a key chosen there is no
+passphrase or "Remember passphrase": the passphrase is kept with the
+key. A new connection starts on the first key, or on "Key file" when
+there is none. Connections that use a key file keep it: nothing is
+migrated, and the importers make key file connections as before. Jump
+hosts are saved connections too, and choose their key the same way.
+
+A connection whose key this computer does not have, because it was
+deleted or because the connection came by sync from another computer,
+says so: the select shows "Key not found" in red, with "This computer
+does not have this key (SHA256:…)" under it, and OK asks to choose
+another rather than change it silently. Connecting fails at once with
+"This computer does not have the private key of “name”", without asking
+for anything. Importing a key with the same fingerprint, here or on
+that computer, makes the connection work again without editing it.
+
+The key is read from the credential store as a connection starts, off
+the UI thread; its bytes are zeroed once logging in has parsed them.
+Where the system has no credential store, the key manager says that
+keys cannot be imported, and Import… is disabled.
 
 ## Import connections
 
@@ -911,9 +985,10 @@ on the left and OK and Cancel at the bottom.
 
 - Name, Host, Port, Notes (several lines).
 - Method (Password, Private key or SSH agent), User, then either
-  Password, or the Private key file ("Browse…" chooses it) and its
-  Passphrase.
-- "Remember password" ("Remember passphrase" for a private key), on by
+  Password, or, for a private key, the Key select: a key of the
+  [key manager](#key-manager), or "Key file", which shows the key file
+  ("Browse…" chooses it) and its Passphrase.
+- "Remember password" ("Remember passphrase" for a key file), on by
   default.
 - "Enable exec channel (server monitor)".
 
@@ -2509,7 +2584,9 @@ What is synced:
 - With "Include saved passwords" checked, off by default, the passwords and
   key passphrases of the hosts that remember theirs. A computer that has it
   off keeps the passwords already in the file as they are. Private key
-  files are not synced; hosts keep their key's path.
+  files are not synced; hosts keep their key's path. The keys of the
+  [key manager](#key-manager) are not synced either, passwords included
+  or not: hosts keep their key's ID and fingerprint.
 
 Each sync merges three ways: this computer's data, the file's, and the
 data both had after the last sync, kept in `sync-state.json`, still

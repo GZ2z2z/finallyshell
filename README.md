@@ -153,6 +153,7 @@ Servers whose locale isn't UTF-8 work too: the terminal converts GBK, GB18030, B
 
 - Need a shell on your own computer? "Local terminal" on a new tab's page opens a local terminal tab, with the same terminal, command bar and quick commands; Options › Terminal chooses its program (WSL, PowerShell, fish...).
 - Keys in Bitwarden, 1Password or `ssh-agent`? Choose "SSH agent" as a host's authentication and it logs in with the agent's keys, no key file on disk; Options › General sets the agent's address.
+- One private key for many servers? Import it once into the key manager, with its passphrase; it is kept in the system's credential store, and connections choose it by name, so the key file can move or go.
 - Running Claude Code, Codex, Gemini CLI or another coding agent? Its logo shows on the session tab while it runs, so tabs to the same server are easy to tell apart.
 - English and Simplified Chinese, following the system language or chosen in Options.
 - Light and dark appearance, following the system or chosen in Options.

@@ -1686,11 +1686,11 @@ func (msgs Messages) AuthKey() string {
 	return Catalog.Format(msgs.locale, "authKey", nil)
 }
 
-// FieldKeyFile says "Private key"
+// FieldKeyFile says "Key file"
 // in the language the app shows.
 func FieldKeyFile() string { return In(i18n.Locale()).FieldKeyFile() }
 
-// FieldKeyFile says "Private key"
+// FieldKeyFile says "Key file"
 // in the language of msgs.
 func (msgs Messages) FieldKeyFile() string {
 	return Catalog.Format(msgs.locale, "fieldKeyFile", nil)
@@ -1964,6 +1964,58 @@ func ChooseKeyFile() string { return In(i18n.Locale()).ChooseKeyFile() }
 // in the language of msgs.
 func (msgs Messages) ChooseKeyFile() string {
 	return Catalog.Format(msgs.locale, "chooseKeyFile", nil)
+}
+
+// FieldKey says "Key"
+// in the language the app shows.
+func FieldKey() string { return In(i18n.Locale()).FieldKey() }
+
+// FieldKey says "Key"
+// in the language of msgs.
+func (msgs Messages) FieldKey() string {
+	return Catalog.Format(msgs.locale, "fieldKey", nil)
+}
+
+// KeyFileChoice says "Key file"
+// in the language the app shows.
+func KeyFileChoice() string { return In(i18n.Locale()).KeyFileChoice() }
+
+// KeyFileChoice says "Key file"
+// in the language of msgs.
+func (msgs Messages) KeyFileChoice() string {
+	return Catalog.Format(msgs.locale, "keyFileChoice", nil)
+}
+
+// KeyPassphraseSaved says "The passphrase is saved with the key: nothing to enter here."
+// in the language the app shows.
+func KeyPassphraseSaved() string { return In(i18n.Locale()).KeyPassphraseSaved() }
+
+// KeyPassphraseSaved says "The passphrase is saved with the key: nothing to enter here."
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseSaved() string {
+	return Catalog.Format(msgs.locale, "keyPassphraseSaved", nil)
+}
+
+// KeyNotFound says "Key not found"
+// in the language the app shows.
+func KeyNotFound() string { return In(i18n.Locale()).KeyNotFound() }
+
+// KeyNotFound says "Key not found"
+// in the language of msgs.
+func (msgs Messages) KeyNotFound() string {
+	return Catalog.Format(msgs.locale, "keyNotFound", nil)
+}
+
+// ErrKeyNotHereEditor says "This computer does not have this key ({fingerprint}): import it in the key manager, or choose another."
+// in the language the app shows.
+func ErrKeyNotHereEditor(fingerprint string) string {
+	return In(i18n.Locale()).ErrKeyNotHereEditor(fingerprint)
+}
+
+// ErrKeyNotHereEditor says "This computer does not have this key ({fingerprint}): import it in the key manager, or choose another."
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHereEditor(fingerprint string) string {
+	return Catalog.Format(msgs.locale, "errKeyNotHereEditor", map[string]any{"fingerprint": fingerprint})
 }
 
 // MonitorChannel says "Enable exec channel (server monitor)"
@@ -3512,6 +3564,50 @@ func ErrWrongPassphrase() string { return In(i18n.Locale()).ErrWrongPassphrase()
 // in the language of msgs.
 func (msgs Messages) ErrWrongPassphrase() string {
 	return Catalog.Format(msgs.locale, "errWrongPassphrase", nil)
+}
+
+// ErrKeyNotHere says "This computer does not have the private key of “{host}”: import it in the key manager"
+// in the language the app shows.
+func ErrKeyNotHere(host string) string { return In(i18n.Locale()).ErrKeyNotHere(host) }
+
+// ErrKeyNotHere says "This computer does not have the private key of “{host}”: import it in the key manager"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHere(host string) string {
+	return Catalog.Format(msgs.locale, "errKeyNotHere", map[string]any{"host": host})
+}
+
+// ErrKeyNotHereAny says "This computer does not have the private key: import it in the key manager"
+// in the language the app shows.
+func ErrKeyNotHereAny() string { return In(i18n.Locale()).ErrKeyNotHereAny() }
+
+// ErrKeyNotHereAny says "This computer does not have the private key: import it in the key manager"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotHereAny() string {
+	return Catalog.Format(msgs.locale, "errKeyNotHereAny", nil)
+}
+
+// ErrKeyStoreUnavailable says "Cannot read the private key “{name}”: the system's credential store ({store}) is not available"
+// in the language the app shows.
+func ErrKeyStoreUnavailable(name string, store string) string {
+	return In(i18n.Locale()).ErrKeyStoreUnavailable(name, store)
+}
+
+// ErrKeyStoreUnavailable says "Cannot read the private key “{name}”: the system's credential store ({store}) is not available"
+// in the language of msgs.
+func (msgs Messages) ErrKeyStoreUnavailable(name string, store string) string {
+	return Catalog.Format(msgs.locale, "errKeyStoreUnavailable", map[string]any{"name": name, "store": store})
+}
+
+// ErrKeyStoreRead says "Cannot read the private key “{name}” from the credential store: {error}"
+// in the language the app shows.
+func ErrKeyStoreRead(name string, error string) string {
+	return In(i18n.Locale()).ErrKeyStoreRead(name, error)
+}
+
+// ErrKeyStoreRead says "Cannot read the private key “{name}” from the credential store: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrKeyStoreRead(name string, error string) string {
+	return Catalog.Format(msgs.locale, "errKeyStoreRead", map[string]any{"name": name, "error": error})
 }
 
 // EnterPassphrase says "Enter the key's passphrase"
@@ -6220,6 +6316,358 @@ func ImportTitle() string { return In(i18n.Locale()).ImportTitle() }
 // in the language of msgs.
 func (msgs Messages) ImportTitle() string {
 	return Catalog.Format(msgs.locale, "importTitle", nil)
+}
+
+// KeyManagerTitle says "Key manager"
+// in the language the app shows.
+func KeyManagerTitle() string { return In(i18n.Locale()).KeyManagerTitle() }
+
+// KeyManagerTitle says "Key manager"
+// in the language of msgs.
+func (msgs Messages) KeyManagerTitle() string {
+	return Catalog.Format(msgs.locale, "keyManagerTitle", nil)
+}
+
+// KeyManagerShort says "Keys"
+// in the language the app shows.
+func KeyManagerShort() string { return In(i18n.Locale()).KeyManagerShort() }
+
+// KeyManagerShort says "Keys"
+// in the language of msgs.
+func (msgs Messages) KeyManagerShort() string {
+	return Catalog.Format(msgs.locale, "keyManagerShort", nil)
+}
+
+// KeyColName says "Name"
+// in the language the app shows.
+func KeyColName() string { return In(i18n.Locale()).KeyColName() }
+
+// KeyColName says "Name"
+// in the language of msgs.
+func (msgs Messages) KeyColName() string {
+	return Catalog.Format(msgs.locale, "keyColName", nil)
+}
+
+// KeyColType says "Type"
+// in the language the app shows.
+func KeyColType() string { return In(i18n.Locale()).KeyColType() }
+
+// KeyColType says "Type"
+// in the language of msgs.
+func (msgs Messages) KeyColType() string {
+	return Catalog.Format(msgs.locale, "keyColType", nil)
+}
+
+// KeyColBits says "Length"
+// in the language the app shows.
+func KeyColBits() string { return In(i18n.Locale()).KeyColBits() }
+
+// KeyColBits says "Length"
+// in the language of msgs.
+func (msgs Messages) KeyColBits() string {
+	return Catalog.Format(msgs.locale, "keyColBits", nil)
+}
+
+// KeysEmpty says "No keys yet. Click “Import…” to add one."
+// in the language the app shows.
+func KeysEmpty() string { return In(i18n.Locale()).KeysEmpty() }
+
+// KeysEmpty says "No keys yet. Click “Import…” to add one."
+// in the language of msgs.
+func (msgs Messages) KeysEmpty() string {
+	return Catalog.Format(msgs.locale, "keysEmpty", nil)
+}
+
+// KeyImportButton says "Import…"
+// in the language the app shows.
+func KeyImportButton() string { return In(i18n.Locale()).KeyImportButton() }
+
+// KeyImportButton says "Import…"
+// in the language of msgs.
+func (msgs Messages) KeyImportButton() string {
+	return Catalog.Format(msgs.locale, "keyImportButton", nil)
+}
+
+// KeysStoredNote says "Keys are kept in the system's credential store ({store}), not in hosts.json, and are not synced."
+// in the language the app shows.
+func KeysStoredNote(store string) string { return In(i18n.Locale()).KeysStoredNote(store) }
+
+// KeysStoredNote says "Keys are kept in the system's credential store ({store}), not in hosts.json, and are not synced."
+// in the language of msgs.
+func (msgs Messages) KeysStoredNote(store string) string {
+	return Catalog.Format(msgs.locale, "keysStoredNote", map[string]any{"store": store})
+}
+
+// KeysNoStore says "The system's credential store ({store}) is not available: keys cannot be imported."
+// in the language the app shows.
+func KeysNoStore(store string) string { return In(i18n.Locale()).KeysNoStore(store) }
+
+// KeysNoStore says "The system's credential store ({store}) is not available: keys cannot be imported."
+// in the language of msgs.
+func (msgs Messages) KeysNoStore(store string) string {
+	return Catalog.Format(msgs.locale, "keysNoStore", map[string]any{"store": store})
+}
+
+// KeyHasPassphrase says "Has a passphrase"
+// in the language the app shows.
+func KeyHasPassphrase() string { return In(i18n.Locale()).KeyHasPassphrase() }
+
+// KeyHasPassphrase says "Has a passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyHasPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyHasPassphrase", nil)
+}
+
+// KeyNoPassphrase says "No passphrase"
+// in the language the app shows.
+func KeyNoPassphrase() string { return In(i18n.Locale()).KeyNoPassphrase() }
+
+// KeyNoPassphrase says "No passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyNoPassphrase() string {
+	return Catalog.Format(msgs.locale, "keyNoPassphrase", nil)
+}
+
+// KeyUsedBy says "{count, plural, =0 {Not used by any connection} one {Used by # connection} other {Used by # connections}}"
+// in the language the app shows.
+func KeyUsedBy(count int) string { return In(i18n.Locale()).KeyUsedBy(count) }
+
+// KeyUsedBy says "{count, plural, =0 {Not used by any connection} one {Used by # connection} other {Used by # connections}}"
+// in the language of msgs.
+func (msgs Messages) KeyUsedBy(count int) string {
+	return Catalog.Format(msgs.locale, "keyUsedBy", map[string]any{"count": count})
+}
+
+// DeleteKeyTitle says "Delete “{name}”?"
+// in the language the app shows.
+func DeleteKeyTitle(name string) string { return In(i18n.Locale()).DeleteKeyTitle(name) }
+
+// DeleteKeyTitle says "Delete “{name}”?"
+// in the language of msgs.
+func (msgs Messages) DeleteKeyTitle(name string) string {
+	return Catalog.Format(msgs.locale, "deleteKeyTitle", map[string]any{"name": name})
+}
+
+// DeleteKeyInUse says "{count, plural, one {# connection uses this key and will not be able to log in after it is deleted:} other {# connect…"
+// in the language the app shows.
+func DeleteKeyInUse(count int) string { return In(i18n.Locale()).DeleteKeyInUse(count) }
+
+// DeleteKeyInUse says "{count, plural, one {# connection uses this key and will not be able to log in after it is deleted:} other {# connect…"
+// in the language of msgs.
+func (msgs Messages) DeleteKeyInUse(count int) string {
+	return Catalog.Format(msgs.locale, "deleteKeyInUse", map[string]any{"count": count})
+}
+
+// DeleteKeyBody says "The key is deleted from the system's credential store ({store}) and cannot be recovered."
+// in the language the app shows.
+func DeleteKeyBody(store string) string { return In(i18n.Locale()).DeleteKeyBody(store) }
+
+// DeleteKeyBody says "The key is deleted from the system's credential store ({store}) and cannot be recovered."
+// in the language of msgs.
+func (msgs Messages) DeleteKeyBody(store string) string {
+	return Catalog.Format(msgs.locale, "deleteKeyBody", map[string]any{"store": store})
+}
+
+// ErrDeleteKey says "Could not delete the key: {error}"
+// in the language the app shows.
+func ErrDeleteKey(error string) string { return In(i18n.Locale()).ErrDeleteKey(error) }
+
+// ErrDeleteKey says "Could not delete the key: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDeleteKey(error string) string {
+	return Catalog.Format(msgs.locale, "errDeleteKey", map[string]any{"error": error})
+}
+
+// ImportKeyTitle says "Import key"
+// in the language the app shows.
+func ImportKeyTitle() string { return In(i18n.Locale()).ImportKeyTitle() }
+
+// ImportKeyTitle says "Import key"
+// in the language of msgs.
+func (msgs Messages) ImportKeyTitle() string {
+	return Catalog.Format(msgs.locale, "importKeyTitle", nil)
+}
+
+// EditKeyTitle says "Edit key"
+// in the language the app shows.
+func EditKeyTitle() string { return In(i18n.Locale()).EditKeyTitle() }
+
+// EditKeyTitle says "Edit key"
+// in the language of msgs.
+func (msgs Messages) EditKeyTitle() string {
+	return Catalog.Format(msgs.locale, "editKeyTitle", nil)
+}
+
+// FieldReplaceKeyFile says "Replace with"
+// in the language the app shows.
+func FieldReplaceKeyFile() string { return In(i18n.Locale()).FieldReplaceKeyFile() }
+
+// FieldReplaceKeyFile says "Replace with"
+// in the language of msgs.
+func (msgs Messages) FieldReplaceKeyFile() string {
+	return Catalog.Format(msgs.locale, "fieldReplaceKeyFile", nil)
+}
+
+// ReplaceKeyPlaceholder says "Optional: another key file"
+// in the language the app shows.
+func ReplaceKeyPlaceholder() string { return In(i18n.Locale()).ReplaceKeyPlaceholder() }
+
+// ReplaceKeyPlaceholder says "Optional: another key file"
+// in the language of msgs.
+func (msgs Messages) ReplaceKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "replaceKeyPlaceholder", nil)
+}
+
+// FieldKeyName says "Name"
+// in the language the app shows.
+func FieldKeyName() string { return In(i18n.Locale()).FieldKeyName() }
+
+// FieldKeyName says "Name"
+// in the language of msgs.
+func (msgs Messages) FieldKeyName() string {
+	return Catalog.Format(msgs.locale, "fieldKeyName", nil)
+}
+
+// KeyNameHint says "Connections choose the key by this name."
+// in the language the app shows.
+func KeyNameHint() string { return In(i18n.Locale()).KeyNameHint() }
+
+// KeyNameHint says "Connections choose the key by this name."
+// in the language of msgs.
+func (msgs Messages) KeyNameHint() string {
+	return Catalog.Format(msgs.locale, "keyNameHint", nil)
+}
+
+// KeyPassphraseHint says "This key is protected by a passphrase, which is required. It is saved with the key and not asked for when logging in."
+// in the language the app shows.
+func KeyPassphraseHint() string { return In(i18n.Locale()).KeyPassphraseHint() }
+
+// KeyPassphraseHint says "This key is protected by a passphrase, which is required. It is saved with the key and not asked for when logging in."
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseHint() string {
+	return Catalog.Format(msgs.locale, "keyPassphraseHint", nil)
+}
+
+// KeyImportNote says "The key and its passphrase are kept in the system's credential store ({store}), not in hosts.json, and are not synced…"
+// in the language the app shows.
+func KeyImportNote(store string) string { return In(i18n.Locale()).KeyImportNote(store) }
+
+// KeyImportNote says "The key and its passphrase are kept in the system's credential store ({store}), not in hosts.json, and are not synced…"
+// in the language of msgs.
+func (msgs Messages) KeyImportNote(store string) string {
+	return Catalog.Format(msgs.locale, "keyImportNote", map[string]any{"store": store})
+}
+
+// KeyImport says "Import"
+// in the language the app shows.
+func KeyImport() string { return In(i18n.Locale()).KeyImport() }
+
+// KeyImport says "Import"
+// in the language of msgs.
+func (msgs Messages) KeyImport() string {
+	return Catalog.Format(msgs.locale, "keyImport", nil)
+}
+
+// KeyBitsLabel says "{bits} bits"
+// in the language the app shows.
+func KeyBitsLabel(bits int) string { return In(i18n.Locale()).KeyBitsLabel(bits) }
+
+// KeyBitsLabel says "{bits} bits"
+// in the language of msgs.
+func (msgs Messages) KeyBitsLabel(bits int) string {
+	return Catalog.Format(msgs.locale, "keyBitsLabel", map[string]any{"bits": bits})
+}
+
+// KeyProtected says "Protected by a passphrase"
+// in the language the app shows.
+func KeyProtected() string { return In(i18n.Locale()).KeyProtected() }
+
+// KeyProtected says "Protected by a passphrase"
+// in the language of msgs.
+func (msgs Messages) KeyProtected() string {
+	return Catalog.Format(msgs.locale, "keyProtected", nil)
+}
+
+// ErrKeyNotPrivate says "Not a private key the app can read (OpenSSH or PEM: RSA, ECDSA, Ed25519)"
+// in the language the app shows.
+func ErrKeyNotPrivate() string { return In(i18n.Locale()).ErrKeyNotPrivate() }
+
+// ErrKeyNotPrivate says "Not a private key the app can read (OpenSSH or PEM: RSA, ECDSA, Ed25519)"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNotPrivate() string {
+	return Catalog.Format(msgs.locale, "errKeyNotPrivate", nil)
+}
+
+// ErrKeyIsPublic says "This is a public key: choose the private key, the file without .pub"
+// in the language the app shows.
+func ErrKeyIsPublic() string { return In(i18n.Locale()).ErrKeyIsPublic() }
+
+// ErrKeyIsPublic says "This is a public key: choose the private key, the file without .pub"
+// in the language of msgs.
+func (msgs Messages) ErrKeyIsPublic() string {
+	return Catalog.Format(msgs.locale, "errKeyIsPublic", nil)
+}
+
+// ErrKeyDuplicate says "This key is already in the key manager as “{name}”"
+// in the language the app shows.
+func ErrKeyDuplicate(name string) string { return In(i18n.Locale()).ErrKeyDuplicate(name) }
+
+// ErrKeyDuplicate says "This key is already in the key manager as “{name}”"
+// in the language of msgs.
+func (msgs Messages) ErrKeyDuplicate(name string) string {
+	return Catalog.Format(msgs.locale, "errKeyDuplicate", map[string]any{"name": name})
+}
+
+// ErrKeyPassphraseRequired says "Enter the key's passphrase"
+// in the language the app shows.
+func ErrKeyPassphraseRequired() string { return In(i18n.Locale()).ErrKeyPassphraseRequired() }
+
+// ErrKeyPassphraseRequired says "Enter the key's passphrase"
+// in the language of msgs.
+func (msgs Messages) ErrKeyPassphraseRequired() string {
+	return Catalog.Format(msgs.locale, "errKeyPassphraseRequired", nil)
+}
+
+// ErrKeyNameRequired says "Enter a name"
+// in the language the app shows.
+func ErrKeyNameRequired() string { return In(i18n.Locale()).ErrKeyNameRequired() }
+
+// ErrKeyNameRequired says "Enter a name"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNameRequired() string {
+	return Catalog.Format(msgs.locale, "errKeyNameRequired", nil)
+}
+
+// ErrKeyNameTaken says "A key named “{name}” already exists"
+// in the language the app shows.
+func ErrKeyNameTaken(name string) string { return In(i18n.Locale()).ErrKeyNameTaken(name) }
+
+// ErrKeyNameTaken says "A key named “{name}” already exists"
+// in the language of msgs.
+func (msgs Messages) ErrKeyNameTaken(name string) string {
+	return Catalog.Format(msgs.locale, "errKeyNameTaken", map[string]any{"name": name})
+}
+
+// ErrStoreKey says "Could not save the key in the credential store ({store}): {error}"
+// in the language the app shows.
+func ErrStoreKey(store string, error string) string {
+	return In(i18n.Locale()).ErrStoreKey(store, error)
+}
+
+// ErrStoreKey says "Could not save the key in the credential store ({store}): {error}"
+// in the language of msgs.
+func (msgs Messages) ErrStoreKey(store string, error string) string {
+	return Catalog.Format(msgs.locale, "errStoreKey", map[string]any{"store": store, "error": error})
+}
+
+// ErrKeyGone says "The key was deleted"
+// in the language the app shows.
+func ErrKeyGone() string { return In(i18n.Locale()).ErrKeyGone() }
+
+// ErrKeyGone says "The key was deleted"
+// in the language of msgs.
+func (msgs Messages) ErrKeyGone() string {
+	return Catalog.Format(msgs.locale, "errKeyGone", nil)
 }
 
 // ImportFrom says "Import from"

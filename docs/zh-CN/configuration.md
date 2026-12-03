@@ -17,6 +17,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - [commandeditor.txt](#commandeditortxt)
 - [updater.json](#updaterjson)
 - [mygo.json 里的 updates](#mygojson-里的-updates)
+- [密钥管理的私钥](#密钥管理的私钥)
 - [密码存在哪里](#密码存在哪里)
 
 ## 配置目录
@@ -29,6 +30,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `hosts.v1.json` | 迁移第 1 版的 `hosts.json` 时保留的原文件。 |
 | `hosts.json.broken-<日期-时间>` | 读不出来的 `hosts.json` 的副本。 |
 | `settings.json` | 选项（见下面）。 |
+| `keys.json` | 密钥管理里的私钥：名称、类型、指纹，不含私钥内容（见[密钥管理的私钥](#密钥管理的私钥)）。不参加同步。 |
 | `known_hosts` | 信任过的主机指纹。 |
 | `background-<时间>.<扩展名>` | 终端背景图片的副本。 |
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |
@@ -95,7 +97,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 
 ### 文件夹、已删除的主机和其他字段
 
-- `auth` 是主机的登录方式：`password`（密码）、`key`（私钥，私钥文件在 `keyPath`）或 `agent`：用 [settings.json](#settingsjson) 里 `sshAgent` 地址上的 SSH Agent 里的私钥登录，不保存密码或私钥密码。不支持 SSH Agent 的旧版本把 `agent` 当作 `password`：同步到旧版本的主机在那里会要求输入密码，在那里保存后就变成密码主机。
+- `auth` 是主机的登录方式：`password`（密码）、`key`（私钥，私钥文件在 `keyPath`，或者是密钥管理里的私钥，在 `keyId` 和 `keyFingerprint`，见[密钥管理的私钥](#密钥管理的私钥)）或 `agent`：用 [settings.json](#settingsjson) 里 `sshAgent` 地址上的 SSH Agent 里的私钥登录，不保存密码或私钥密码。不支持 SSH Agent 的旧版本把 `agent` 当作 `password`：同步到旧版本的主机在那里会要求输入密码，在那里保存后就变成密码主机。
 - `folder` 是主机所在文件夹的 ID，空表示顶层。文件夹用 `parent` 嵌套。
 - 有 `deletedAt`（删除时间）的主机是已删除的，只在连接管理器勾选“显示已删除”时列出。
 - `createdAt` 是添加时间，快速连接按它排没连接过的主机。以前的版本保存的主机没有这个字段。
@@ -272,6 +274,33 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - `publicKey` 是给更新签名的密钥的公钥。已安装的副本只接受用对应私钥签名的更新，私钥是仓库的 secret `MYGO_UPDATER_PRIVATE_KEY`，从不放进仓库（见[给更新签名](development.md#给更新签名)）。
 - `github` 是仓库，应用从它最新的发布读取更新清单。
 
+## 密钥管理的私钥
+
+[密钥管理](features.md#密钥管理)里的私钥存在两个地方，都只在这台电脑上：都不在 `hosts.json` 里，也不在同步的内容里，“包括已保存的密码”也不包括它们。
+
+配置目录里的 `keys.json` 列出私钥，不含任何机密：
+
+```json
+{
+  "version": 1,
+  "keys": [{
+    "id": "k5f0c2a9e41b7d388", "name": "prod-deploy", "type": "ED25519", "bits": 256,
+    "fingerprint": "SHA256:q3VfZt…", "encrypted": true, "createdAt": "2026-12-01T09:00:00+08:00"
+  }]
+}
+```
+
+`id` 是随机的，`type` 是 `RSA`、`ECDSA`、`ED25519` 或 `DSA`，`bits` 是长度（不知道时没有），`fingerprint` 是公钥的 SHA256 指纹，`encrypted` 表示私钥有密码。
+
+私钥文件的内容和私钥密码存在凭据存储里（见[密码存在哪里](#密码存在哪里)）。MyGo 在所有系统上每条最多存 2,560 字节（`mygo.MaxSecretSize`，是 Windows 凭据管理器的上限；钥匙串和 Secret Service 能存更多，但 MyGo 在所有系统上都拒绝更大的），比 PEM 格式的 RSA 4096 私钥小，所以一把私钥分几条存：
+
+- `sshkey/<私钥 ID>/<代>/<n>`，n 从 0 开始：`{"key": <文件内容，base64>, "passphrase": "…"}` 的各个分段，每段最多 2,048 字节；
+- `sshkey/<私钥 ID>`：最后写，内容是 `v1 <代> <段数> <整体的 SHA-256，十六进制>`。
+
+只有最后那条在、并且每一段都和校验值对得上时才使用这把私钥：写到一半中断的私钥永远不会被使用，程序还会删掉已经写进去的分段。换私钥内容（“编辑”）时先写新一代的分段，再写最后那条，再删旧的分段，所以失败时旧私钥还在。删除时先删最后那条，再删分段。一把 RSA 4096 私钥占三段。
+
+用私钥管理里私钥的主机，在 `hosts.json` 里有 `keyId`（私钥的 `id`）和 `keyFingerprint`（它的指纹），没有 `keyPath`。在另一台电脑上（比如同步过去后），同一把私钥的 ID 不同：主机就用指纹相同的私钥，没有时显示缺少私钥。没有密钥管理的旧版本会保留这两个字段（它们保留所有不认识的字段），把这样的主机看作没有私钥文件的私钥主机。
+
 ## 密码存在哪里
 
 密码和私钥密码用 MyGo 的 `mygo.Secrets` 存在系统的凭据存储里，由系统为当前用户加密。服务名是 `finallyshell`，不是应用的 identifier：这样 `mygo dev`、`go run` 和安装版用的是同一份，和它们共用 `hosts.json` 一样。键是：
@@ -279,6 +308,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - `host/<主机 ID>/password`：密码；
 - `host/<主机 ID>/passphrase`：私钥密码；
 - `host/<主机 ID>/proxy-password`：这台主机的 SOCKS5 或 HTTP 代理的密码；
+- `sshkey/<私钥 ID>` 和 `sshkey/<私钥 ID>/…`：密钥管理里的一把私钥和它的私钥密码（见[密钥管理的私钥](#密钥管理的私钥)）；
 - `sync/password`：同步密码（见[同步](features.md#同步)）；
 - `sync/<服务>/credential`：同步服务（`gist`、`webdav` 或 `s3`）的令牌、密码或私有访问密钥。
 

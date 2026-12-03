@@ -361,6 +361,9 @@ func (a *App) managerToolbar(c *ui.Context) {
 			if toolText("import", locales.ImportTitle(), locales.Import()).Clicked() {
 				a.openImport()
 			}
+			if toolText("key-round", locales.KeyManagerTitle(), locales.KeyManagerShort()).Clicked() {
+				a.openKeyManager()
+			}
 		}).Label(locales.ManagerTitle()).Grow(1).MinWidth(0)
 		ui.Checkbox(c, &m.showDeleted, locales.ShowDeleted())
 		labels, ids := []string{locales.FilterAll()}, []string{""}
@@ -375,10 +378,10 @@ func (a *App) managerToolbar(c *ui.Context) {
 				chosen = label
 			}
 		}
-		if ui.Select(c, &chosen, labels).Label(locales.FolderFilter()).Width(150).Changed() {
+		if ui.Select(c, &chosen, labels).Label(locales.FolderFilter()).Width(130).Changed() {
 			m.filter = ids[max(slices.Index(labels, chosen), 0)]
 		}
-		search := ui.SearchField(c, &m.query).Placeholder(locales.SearchHosts()).Label(locales.SearchHosts()).Width(220)
+		search := ui.SearchField(c, &m.query).Placeholder(locales.SearchHosts()).Label(locales.SearchHosts()).Width(180)
 		if search.Changed() {
 			a.searchChanged(m)
 		}
