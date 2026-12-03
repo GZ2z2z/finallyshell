@@ -4086,6 +4086,16 @@ func (msgs Messages) OptionsGeneral() string {
 	return Catalog.Format(msgs.locale, "optionsGeneral", nil)
 }
 
+// OptionsLayout says "Layout"
+// in the language the app shows.
+func OptionsLayout() string { return In(i18n.Locale()).OptionsLayout() }
+
+// OptionsLayout says "Layout"
+// in the language of msgs.
+func (msgs Messages) OptionsLayout() string {
+	return Catalog.Format(msgs.locale, "optionsLayout", nil)
+}
+
 // OptionsTerminal says "Terminal"
 // in the language the app shows.
 func OptionsTerminal() string { return In(i18n.Locale()).OptionsTerminal() }
@@ -9064,6 +9074,330 @@ func MoveMonitorLeft() string { return In(i18n.Locale()).MoveMonitorLeft() }
 // in the language of msgs.
 func (msgs Messages) MoveMonitorLeft() string {
 	return Catalog.Format(msgs.locale, "moveMonitorLeft", nil)
+}
+
+// LayoutMenuItem says "Layout…"
+// in the language the app shows.
+func LayoutMenuItem() string { return In(i18n.Locale()).LayoutMenuItem() }
+
+// LayoutMenuItem says "Layout…"
+// in the language of msgs.
+func (msgs Messages) LayoutMenuItem() string {
+	return Catalog.Format(msgs.locale, "layoutMenuItem", nil)
+}
+
+// LayoutHint says "Drag a block to another place; the main window follows at once."
+// in the language the app shows.
+func LayoutHint() string { return In(i18n.Locale()).LayoutHint() }
+
+// LayoutHint says "Drag a block to another place; the main window follows at once."
+// in the language of msgs.
+func (msgs Messages) LayoutHint() string {
+	return Catalog.Format(msgs.locale, "layoutHint", nil)
+}
+
+// LayoutBlockMonitor says "Server monitor"
+// in the language the app shows.
+func LayoutBlockMonitor() string { return In(i18n.Locale()).LayoutBlockMonitor() }
+
+// LayoutBlockMonitor says "Server monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitor() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitor", nil)
+}
+
+// LayoutBlockSessions says "Session list"
+// in the language the app shows.
+func LayoutBlockSessions() string { return In(i18n.Locale()).LayoutBlockSessions() }
+
+// LayoutBlockSessions says "Session list"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessions() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessions", nil)
+}
+
+// LayoutBlockPanel says "Bottom panel"
+// in the language the app shows.
+func LayoutBlockPanel() string { return In(i18n.Locale()).LayoutBlockPanel() }
+
+// LayoutBlockPanel says "Bottom panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanel() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanel", nil)
+}
+
+// LayoutBlockMonitorShort says "Monitor"
+// in the language the app shows.
+func LayoutBlockMonitorShort() string { return In(i18n.Locale()).LayoutBlockMonitorShort() }
+
+// LayoutBlockMonitorShort says "Monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitorShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitorShort", nil)
+}
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language the app shows.
+func LayoutBlockSessionsShort() string { return In(i18n.Locale()).LayoutBlockSessionsShort() }
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessionsShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessionsShort", nil)
+}
+
+// LayoutBlockPanelShort says "Panel"
+// in the language the app shows.
+func LayoutBlockPanelShort() string { return In(i18n.Locale()).LayoutBlockPanelShort() }
+
+// LayoutBlockPanelShort says "Panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanelShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanelShort", nil)
+}
+
+// LayoutBlockMonitorInline says "the server monitor"
+// in the language the app shows.
+func LayoutBlockMonitorInline() string { return In(i18n.Locale()).LayoutBlockMonitorInline() }
+
+// LayoutBlockMonitorInline says "the server monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitorInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitorInline", nil)
+}
+
+// LayoutBlockSessionsInline says "the session list"
+// in the language the app shows.
+func LayoutBlockSessionsInline() string { return In(i18n.Locale()).LayoutBlockSessionsInline() }
+
+// LayoutBlockSessionsInline says "the session list"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessionsInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessionsInline", nil)
+}
+
+// LayoutBlockPanelInline says "the bottom panel"
+// in the language the app shows.
+func LayoutBlockPanelInline() string { return In(i18n.Locale()).LayoutBlockPanelInline() }
+
+// LayoutBlockPanelInline says "the bottom panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanelInline() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanelInline", nil)
+}
+
+// LayoutTerminal says "Terminal"
+// in the language the app shows.
+func LayoutTerminal() string { return In(i18n.Locale()).LayoutTerminal() }
+
+// LayoutTerminal says "Terminal"
+// in the language of msgs.
+func (msgs Messages) LayoutTerminal() string {
+	return Catalog.Format(msgs.locale, "layoutTerminal", nil)
+}
+
+// LayoutFixed says "Fixed"
+// in the language the app shows.
+func LayoutFixed() string { return In(i18n.Locale()).LayoutFixed() }
+
+// LayoutFixed says "Fixed"
+// in the language of msgs.
+func (msgs Messages) LayoutFixed() string {
+	return Catalog.Format(msgs.locale, "layoutFixed", nil)
+}
+
+// LayoutPositionOf says "Position of {block}"
+// in the language the app shows.
+func LayoutPositionOf(block string) string { return In(i18n.Locale()).LayoutPositionOf(block) }
+
+// LayoutPositionOf says "Position of {block}"
+// in the language of msgs.
+func (msgs Messages) LayoutPositionOf(block string) string {
+	return Catalog.Format(msgs.locale, "layoutPositionOf", map[string]any{"block": block})
+}
+
+// LayoutSlotLeftTop says "Left column, top"
+// in the language the app shows.
+func LayoutSlotLeftTop() string { return In(i18n.Locale()).LayoutSlotLeftTop() }
+
+// LayoutSlotLeftTop says "Left column, top"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotLeftTop() string {
+	return Catalog.Format(msgs.locale, "layoutSlotLeftTop", nil)
+}
+
+// LayoutSlotLeftBottom says "Left column, bottom"
+// in the language the app shows.
+func LayoutSlotLeftBottom() string { return In(i18n.Locale()).LayoutSlotLeftBottom() }
+
+// LayoutSlotLeftBottom says "Left column, bottom"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotLeftBottom() string {
+	return Catalog.Format(msgs.locale, "layoutSlotLeftBottom", nil)
+}
+
+// LayoutSlotRightTop says "Right column, top"
+// in the language the app shows.
+func LayoutSlotRightTop() string { return In(i18n.Locale()).LayoutSlotRightTop() }
+
+// LayoutSlotRightTop says "Right column, top"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotRightTop() string {
+	return Catalog.Format(msgs.locale, "layoutSlotRightTop", nil)
+}
+
+// LayoutSlotRightBottom says "Right column, bottom"
+// in the language the app shows.
+func LayoutSlotRightBottom() string { return In(i18n.Locale()).LayoutSlotRightBottom() }
+
+// LayoutSlotRightBottom says "Right column, bottom"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotRightBottom() string {
+	return Catalog.Format(msgs.locale, "layoutSlotRightBottom", nil)
+}
+
+// LayoutSlotUnderTerminal says "Under the terminal"
+// in the language the app shows.
+func LayoutSlotUnderTerminal() string { return In(i18n.Locale()).LayoutSlotUnderTerminal() }
+
+// LayoutSlotUnderTerminal says "Under the terminal"
+// in the language of msgs.
+func (msgs Messages) LayoutSlotUnderTerminal() string {
+	return Catalog.Format(msgs.locale, "layoutSlotUnderTerminal", nil)
+}
+
+// LayoutPresets says "Presets"
+// in the language the app shows.
+func LayoutPresets() string { return In(i18n.Locale()).LayoutPresets() }
+
+// LayoutPresets says "Presets"
+// in the language of msgs.
+func (msgs Messages) LayoutPresets() string {
+	return Catalog.Format(msgs.locale, "layoutPresets", nil)
+}
+
+// LayoutPresetDefault says "Default"
+// in the language the app shows.
+func LayoutPresetDefault() string { return In(i18n.Locale()).LayoutPresetDefault() }
+
+// LayoutPresetDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetDefault() string {
+	return Catalog.Format(msgs.locale, "layoutPresetDefault", nil)
+}
+
+// LayoutPresetSessionsTop says "Sessions on top"
+// in the language the app shows.
+func LayoutPresetSessionsTop() string { return In(i18n.Locale()).LayoutPresetSessionsTop() }
+
+// LayoutPresetSessionsTop says "Sessions on top"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetSessionsTop() string {
+	return Catalog.Format(msgs.locale, "layoutPresetSessionsTop", nil)
+}
+
+// LayoutPresetPanelRight says "Panel right"
+// in the language the app shows.
+func LayoutPresetPanelRight() string { return In(i18n.Locale()).LayoutPresetPanelRight() }
+
+// LayoutPresetPanelRight says "Panel right"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetPanelRight() string {
+	return Catalog.Format(msgs.locale, "layoutPresetPanelRight", nil)
+}
+
+// LayoutPresetMonitorRight says "Monitor right"
+// in the language the app shows.
+func LayoutPresetMonitorRight() string { return In(i18n.Locale()).LayoutPresetMonitorRight() }
+
+// LayoutPresetMonitorRight says "Monitor right"
+// in the language of msgs.
+func (msgs Messages) LayoutPresetMonitorRight() string {
+	return Catalog.Format(msgs.locale, "layoutPresetMonitorRight", nil)
+}
+
+// LayoutRestoreDefaults says "Restore defaults"
+// in the language the app shows.
+func LayoutRestoreDefaults() string { return In(i18n.Locale()).LayoutRestoreDefaults() }
+
+// LayoutRestoreDefaults says "Restore defaults"
+// in the language of msgs.
+func (msgs Messages) LayoutRestoreDefaults() string {
+	return Catalog.Format(msgs.locale, "layoutRestoreDefaults", nil)
+}
+
+// LayoutLocalNote says "Positions and sizes are saved on this computer only, not synced."
+// in the language the app shows.
+func LayoutLocalNote() string { return In(i18n.Locale()).LayoutLocalNote() }
+
+// LayoutLocalNote says "Positions and sizes are saved on this computer only, not synced."
+// in the language of msgs.
+func (msgs Messages) LayoutLocalNote() string {
+	return Catalog.Format(msgs.locale, "layoutLocalNote", nil)
+}
+
+// LayoutOriginalPlace says "Original place"
+// in the language the app shows.
+func LayoutOriginalPlace() string { return In(i18n.Locale()).LayoutOriginalPlace() }
+
+// LayoutOriginalPlace says "Original place"
+// in the language of msgs.
+func (msgs Messages) LayoutOriginalPlace() string {
+	return Catalog.Format(msgs.locale, "layoutOriginalPlace", nil)
+}
+
+// LayoutDragHint says "Drop on a place outlined in blue · Esc cancels"
+// in the language the app shows.
+func LayoutDragHint() string { return In(i18n.Locale()).LayoutDragHint() }
+
+// LayoutDragHint says "Drop on a place outlined in blue · Esc cancels"
+// in the language of msgs.
+func (msgs Messages) LayoutDragHint() string {
+	return Catalog.Format(msgs.locale, "layoutDragHint", nil)
+}
+
+// LayoutDropTo says "Drop: {slot}"
+// in the language the app shows.
+func LayoutDropTo(slot string) string { return In(i18n.Locale()).LayoutDropTo(slot) }
+
+// LayoutDropTo says "Drop: {slot}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropTo(slot string) string {
+	return Catalog.Format(msgs.locale, "layoutDropTo", map[string]any{"slot": slot})
+}
+
+// LayoutDropBack says "Drop: back where it was"
+// in the language the app shows.
+func LayoutDropBack() string { return In(i18n.Locale()).LayoutDropBack() }
+
+// LayoutDropBack says "Drop: back where it was"
+// in the language of msgs.
+func (msgs Messages) LayoutDropBack() string {
+	return Catalog.Format(msgs.locale, "layoutDropBack", nil)
+}
+
+// LayoutDropSwap says "Drop: {slot} · swaps with {block}"
+// in the language the app shows.
+func LayoutDropSwap(slot string, block string) string {
+	return In(i18n.Locale()).LayoutDropSwap(slot, block)
+}
+
+// LayoutDropSwap says "Drop: {slot} · swaps with {block}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropSwap(slot string, block string) string {
+	return Catalog.Format(msgs.locale, "layoutDropSwap", map[string]any{"slot": slot, "block": block})
+}
+
+// LayoutDropPush says "Drop: {slot} · {block} goes to {to}"
+// in the language the app shows.
+func LayoutDropPush(slot string, block string, to string) string {
+	return In(i18n.Locale()).LayoutDropPush(slot, block, to)
+}
+
+// LayoutDropPush says "Drop: {slot} · {block} goes to {to}"
+// in the language of msgs.
+func (msgs Messages) LayoutDropPush(slot string, block string, to string) string {
+	return Catalog.Format(msgs.locale, "layoutDropPush", map[string]any{"slot": slot, "block": block, "to": to})
 }
 
 // ScToggleBottomPanel says "Show or hide the bottom panel"
