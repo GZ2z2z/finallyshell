@@ -248,6 +248,10 @@ func (a *App) sessionPanel(c *ui.Context) {
 		})
 		a.leavePanelRow(from) // the keys move over a panel row
 		a.renameKey(c)
+		if later := a.afterList; later != nil {
+			a.afterList = nil
+			later()
+		}
 		switch {
 		case closeAll:
 			a.requestCloseAllSessions()
@@ -257,11 +261,12 @@ func (a *App) sessionPanel(c *ui.Context) {
 	})
 }
 
-// sessionCount is the number of sessions, local terminals included, new
-// tabs and panel rows left out.
+// sessionCount is the number of sessions of the main window in use, which
+// its list's header shows: local terminals included, new tabs and panel
+// rows left out.
 func (a *App) sessionCount() int {
 	n := 0
-	for _, s := range a.everySession() {
+	for _, s := range a.sessions {
 		if !s.isNewTab() {
 			n++
 		}
@@ -303,6 +308,8 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (closed bool) {
 				a.openSessionIn(nil, s.Host)
 			}
 		}
+		a.moveWindowMenu(m, s)
+		m.Separator()
 		if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
 			a.transfers.cancelSession(s)
 			s.stopConnection(true)

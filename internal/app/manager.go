@@ -111,6 +111,7 @@ func (a *App) openManager() { a.showManager(true) }
 // that its Import is not behind the editor.
 func (a *App) showManager(newHost bool) {
 	m := &a.manager
+	a.managerFrom = a.mainWin // its connections open there
 	if a.windowOpen(WindowManager) {
 		a.plat.FocusWindow(WindowManager)
 		return
@@ -791,6 +792,15 @@ func (a *App) managerItemMenu(c *ui.Context, m *managerState, menu *ui.Menu, it 
 	if menu.Item(locales.Connect()).Chosen() {
 		do(func() { a.connectFrom(m, h) })
 	}
+	// The connections chosen, when the row is one of them, all in the
+	// one new window.
+	if menu.Item(locales.OpenInNewWindow()).Chosen() {
+		hosts := []*config.Host{h}
+		if len(m.selectedItems()) > 1 && m.selected.Has(it) {
+			hosts = a.selectedHosts(m)
+		}
+		do(func() { a.openFromTree(m, hosts) })
+	}
 	if menu.Item(locales.Edit()).Chosen() {
 		do(func() { a.editFrom(m, h) })
 	}
@@ -885,9 +895,10 @@ func (a *App) editorTree(m *managerState) *managerState {
 	return m
 }
 
-// connectFromManager opens a session to h in the main window, in its new
-// tab when one is selected, and brings the main window forward, closing
-// the manager unless the user keeps it open.
+// connectFromManager opens a session to h in the main window the manager
+// was opened from (connectTarget), in its new tab when one is selected,
+// and brings that window forward, closing the manager unless the user
+// keeps it open.
 func (a *App) connectFromManager(h *config.Host) {
 	if h == nil || h.Deleted() {
 		return
@@ -895,8 +906,29 @@ func (a *App) connectFromManager(h *config.Host) {
 	if !a.settings.KeepManagerOpen {
 		a.closeWindow(WindowManager)
 	}
-	a.openSession(h)
-	a.plat.FocusWindow(WindowMain)
+	w := a.connectTarget()
+	a.in(w, func() { a.openSession(h) })
+	a.plat.FocusWindow(w.kind)
+	a.redraw()
+}
+
+// openFromTree opens sessions to hosts in a new main window, from the
+// tree of m, as its rows' "Open in new window" asks: beside the window
+// the tree is in, or the manager was opened from; the manager closes
+// unless the user keeps it open.
+func (a *App) openFromTree(m *managerState, hosts []*config.Host) {
+	hosts = slices.DeleteFunc(slices.Clone(hosts), (*config.Host).Deleted)
+	if len(hosts) == 0 {
+		return
+	}
+	from := a.mainWin
+	if m.win == WindowManager {
+		from = a.connectTarget()
+		if !a.settings.KeepManagerOpen {
+			a.closeWindow(WindowManager)
+		}
+	}
+	a.openInNewWindow(from, hosts)
 	a.redraw()
 }
 

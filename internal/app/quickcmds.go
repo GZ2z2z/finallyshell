@@ -158,7 +158,7 @@ func (a *App) putInBar(c *ui.Context, s *Session, line string) {
 		if i := slices.Index(a.sessions, s); i >= 0 {
 			a.active = i
 		}
-		a.plat.FocusWindow(WindowMain)
+		a.plat.FocusWindow(a.kind)
 		a.redraw()
 	}
 	s.panelMax = false
@@ -366,6 +366,7 @@ func (a *App) askDeleteGroup(g *config.QuickGroup) {
 		Detail:  locales.QuickDeleteGroupDetail(),
 		OK:      locales.Delete(),
 		Cancel:  locales.Cancel(),
+		Parent:  a.here(),
 	}
 	id := g.ID
 	go func() {
@@ -387,6 +388,7 @@ func (a *App) askDeleteQuick(cmd *config.QuickCommand) {
 		Detail:  locales.QuickDeleteDetail(),
 		OK:      locales.Delete(),
 		Cancel:  locales.Cancel(),
+		Parent:  a.here(),
 	}
 	id := cmd.ID
 	go func() {

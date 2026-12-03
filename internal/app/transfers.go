@@ -249,12 +249,12 @@ func (a *App) pickAndUpload(s *Session, dir string, folder bool) {
 	if s.sftp == nil || dir == "" {
 		return
 	}
-	title := locales.ChooseUploadFiles()
+	title, parent := locales.ChooseUploadFiles(), a.here()
 	if folder {
 		title = locales.ChooseUploadFolder()
 	}
 	go func() {
-		paths, err := a.plat.OpenFiles(title, folder)
+		paths, err := a.plat.OpenFiles(parent, title, folder)
 		if err != nil || len(paths) == 0 {
 			return
 		}
@@ -267,9 +267,9 @@ func (a *App) pickAndDownload(s *Session, names []string) {
 }
 
 func (a *App) pickAndDownloadFrom(s *Session, from string, names []string, archive bool) {
-	title := locales.ChooseDownloadFolder()
+	title, parent := locales.ChooseDownloadFolder(), a.here()
 	go func() {
-		dir, err := a.plat.ChooseFolder(WindowMain, title)
+		dir, err := a.plat.ChooseFolder(parent, title)
 		if err != nil || dir == "" {
 			return
 		}

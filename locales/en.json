@@ -108,6 +108,19 @@
   "scSwitchLeftPanel": "Switch sessions / connections",
   "reconnect": "Reconnect",
   "duplicateSession": "Duplicate session",
+  "moveToNewWindow": "Move to new window",
+  "moveToWindow": "Move to window",
+  "windowInList": "Window {number}: {sessions}",
+  "@windowInList": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "String"
+      }
+    }
+  },
   "resetName": "Reset name",
   "disconnect": "Disconnect",
   "close": "Close",
@@ -246,6 +259,7 @@
   "edit": "Edit",
   "delete": "Delete",
   "connect": "Connect",
+  "openInNewWindow": "Open in new window",
   "editConnection": "Edit connection",
   "fieldName": "Name",
   "fieldNamePlaceholder": "Optional, e.g. Production",

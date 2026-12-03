@@ -53,11 +53,11 @@ func newFakePlatform(t *testing.T) *fakePlatform {
 	return p
 }
 
-func (p *fakePlatform) Post(fn func())                           { p.posts <- fn }
-func (p *fakePlatform) OpenFiles(string, bool) ([]string, error) { return p.opened, nil }
-func (p *fakePlatform) DownloadsDir() string                     { return p.downloads }
-func (p *fakePlatform) ShowInFolder(path string)                 { p.shown = append(p.shown, path) }
-func (p *fakePlatform) TempDir() string                          { return filepath.Join(p.downloads, "opened") }
+func (p *fakePlatform) Post(fn func())                                       { p.posts <- fn }
+func (p *fakePlatform) OpenFiles(WindowKind, string, bool) ([]string, error) { return p.opened, nil }
+func (p *fakePlatform) DownloadsDir() string                                 { return p.downloads }
+func (p *fakePlatform) ShowInFolder(path string)                             { p.shown = append(p.shown, path) }
+func (p *fakePlatform) TempDir() string                                      { return filepath.Join(p.downloads, "opened") }
 func (p *fakePlatform) WriteClipboardData(data transfer.Data) error {
 	if p.clipboardErr != nil {
 		return p.clipboardErr

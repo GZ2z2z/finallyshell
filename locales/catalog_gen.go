@@ -662,6 +662,38 @@ func (msgs Messages) DuplicateSession() string {
 	return Catalog.Format(msgs.locale, "duplicateSession", nil)
 }
 
+// MoveToNewWindow says "Move to new window"
+// in the language the app shows.
+func MoveToNewWindow() string { return In(i18n.Locale()).MoveToNewWindow() }
+
+// MoveToNewWindow says "Move to new window"
+// in the language of msgs.
+func (msgs Messages) MoveToNewWindow() string {
+	return Catalog.Format(msgs.locale, "moveToNewWindow", nil)
+}
+
+// MoveToWindow says "Move to window"
+// in the language the app shows.
+func MoveToWindow() string { return In(i18n.Locale()).MoveToWindow() }
+
+// MoveToWindow says "Move to window"
+// in the language of msgs.
+func (msgs Messages) MoveToWindow() string {
+	return Catalog.Format(msgs.locale, "moveToWindow", nil)
+}
+
+// WindowInList says "Window {number}: {sessions}"
+// in the language the app shows.
+func WindowInList(number int, sessions string) string {
+	return In(i18n.Locale()).WindowInList(number, sessions)
+}
+
+// WindowInList says "Window {number}: {sessions}"
+// in the language of msgs.
+func (msgs Messages) WindowInList(number int, sessions string) string {
+	return Catalog.Format(msgs.locale, "windowInList", map[string]any{"number": number, "sessions": sessions})
+}
+
 // ResetName says "Reset name"
 // in the language the app shows.
 func ResetName() string { return In(i18n.Locale()).ResetName() }
@@ -1636,6 +1668,16 @@ func Connect() string { return In(i18n.Locale()).Connect() }
 // in the language of msgs.
 func (msgs Messages) Connect() string {
 	return Catalog.Format(msgs.locale, "connect", nil)
+}
+
+// OpenInNewWindow says "Open in new window"
+// in the language the app shows.
+func OpenInNewWindow() string { return In(i18n.Locale()).OpenInNewWindow() }
+
+// OpenInNewWindow says "Open in new window"
+// in the language of msgs.
+func (msgs Messages) OpenInNewWindow() string {
+	return Catalog.Format(msgs.locale, "openInNewWindow", nil)
 }
 
 // EditConnection says "Edit connection"

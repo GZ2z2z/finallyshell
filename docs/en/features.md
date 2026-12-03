@@ -158,7 +158,8 @@ The bottom left of the window is a vertical list of sessions, on the
 green for connected, yellow for
 connecting, red for failed. The list scrolls, and sessions can be
 reordered by dragging. The context menu of a session has Reconnect,
-Duplicate session, Disconnect, Rename and Close.
+Duplicate session, Move to new window, Move to window (see
+[More windows](#more-windows)), Disconnect, Rename and Close.
 
 To close everything at once, right-click the blank area of the session
 list and choose "Close all": it closes every session, local terminal and
@@ -265,6 +266,54 @@ Closing the window brings the panel back under the terminal.
   disconnected still maximizes its panel or opens its window, whose
   pages show the session's state.
 
+### More windows
+
+Sessions can be spread over several main windows, as tabs over Chrome's
+windows, to have two servers side by side or on two screens. Each window
+is a whole main window: server monitor, session list, terminal, command
+bar and bottom panel, with sessions of its own.
+
+- "Move to new window" in a session's context menu opens a new window
+  and moves the session there. "Move to window", shown while other
+  windows are open, lists them as "Window 2: db-1, staging" (the
+  window's number, the first being 1, and its sessions) and moves the
+  session to the end of that window's list. SSH sessions and local
+  terminals move; a new tab does not.
+- A session moves as it is: connected or connecting, with its terminal
+  and scrollback, its panes, its transfers and its name. Its panel row
+  and panel window go with it. The window it leaves selects the next
+  row, as closing it would; the window it goes to selects it and gives
+  its terminal the keyboard.
+- "Open in new window" in the context menu of a saved connection, on the
+  Connections page and in the connection manager, opens a new window and
+  connects there. With several connections selected and the menu opened
+  on one of them, they all open in the one new window.
+- A new window opens at the first window's size, down and to the right
+  of the window it came from, showing its session list. Its title is the
+  app's.
+- The "+" button, quick connect, the Connections page ("Connect all"
+  included) and the shortcuts (Ctrl+Tab and the others) work in the
+  window they are used in. A connection opened from the connection
+  manager goes to the window the manager was opened from, or to the
+  first one when that has closed. Options, the connection manager and
+  the other dialogs stay one of each and open over the window that
+  asked.
+- "Sessions (N)" counts the window's own sessions. "All sessions" on the
+  Commands tab and the question when quitting cover the sessions of
+  every window.
+- The close button of a window other than the first closes its
+  sessions, asking first, as "Close all" does, when one is connected or
+  connecting and **Confirm before closing SSH sessions** is on. Such a
+  window also closes once its last session closes, with the close-tab key
+  too, or moves to another window.
+- The first window stays the app's: its close button quits or hides to
+  the tray as before, and it stays open without sessions. Hiding it to
+  the tray hides the other windows too, and showing it from the tray or
+  the Dock icon brings them back. Quitting closes them all.
+- Each window has its own full screen and its own page of the left
+  panel. Pane sizes, the layout and the settings are shared.
+- Windows are not restored after a restart: the app starts with one.
+
 ### Coding agents in tabs
 
 While a coding agent runs in a session's shell, the session's row shows
@@ -358,8 +407,9 @@ connecting.
   selected, so Enter connects to it; Down moves to the tree; Esc clears
   the search and closes again the folders it opened. Its search is its
   own, apart from the connection manager's.
-- The context menus are the connection manager's: Connect, Edit,
-  Duplicate, Rename (F2), Move to folder, Copy host and Delete on a
+- The context menus are the connection manager's: Connect, Open in new
+  window, Edit, Duplicate, Rename (F2), Move to folder, Copy host and
+  Delete on a
   connection; Connect all, New connection, New subfolder, Rename, Move
   to folder and Delete on a folder; New connection and New folder on the empty space
   under the rows. F2 and Delete work on the selected row. Rows are
@@ -517,13 +567,17 @@ and the first result is selected, so Enter connects to it. Clearing the
 search restores the folders that were expanded before.
 
 Double-clicking a connection, or pressing Enter, opens a session in the
-main window (in the selected tab if the main window has a new tab
-selected), brings the main window to the front, and closes the connection
-manager if "Close window after connecting" is checked.
+main window the manager was opened from, or the first one when that has
+closed (in the selected tab if that window has a new tab selected),
+brings that window to the front, and closes the connection manager if
+"Close window after connecting" is checked.
 
 The context menu of a connection has:
 
 - Connect.
+- Open in new window: connects in a new main window (see
+  [More windows](#more-windows)); with several connections selected and
+  the menu opened on one of them, all of them.
 - Edit.
 - Duplicate: the copy is named "<name> (copy)". Proxy or jump host
   settings, tunnels, and the remembered password and proxy password are
@@ -1248,6 +1302,8 @@ system's full screen. Pressing it again leaves full screen.
 - With the [bottom panel maximized](#bottom-panel-maximized-or-in-a-window),
   full screen still shows the terminal alone.
 - A [split](#splits) session shows all its panes in full screen.
+- With [more windows](#more-windows), each window enters and leaves
+  full screen on its own.
 
 ### Splits
 

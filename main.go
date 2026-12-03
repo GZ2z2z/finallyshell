@@ -26,11 +26,15 @@ type platform struct {
 	tray    *mygo.Tray // while the main window is hidden in the tray
 }
 
-// childWindow is an open secondary window.
+// childWindow is an open secondary window, or a main window after the
+// first.
 type childWindow struct {
 	win     *mygo.Window
 	title   func() string
 	closing bool // the app is closing it
+	// main tells a main window after the first, which hides to the tray
+	// with the first; hidden that it is hidden there now.
+	main, hidden bool
 }
 
 // Post runs fn on the UI thread and redraws every window: the state fn
@@ -61,8 +65,11 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	opts := secondaryWindowOptions(spec, parent, parent.Bounds())
 	opts.Content = ui.View(view)
 	win := mygo.NewWindow(opts)
-	child := &childWindow{win: win, title: spec.Title}
+	child := &childWindow{win: win, title: spec.Title, main: spec.Main}
 	p.windows[spec.Kind] = child
+	if spec.LeftFullScreen != nil {
+		win.OnLeaveFullScreen(spec.LeftFullScreen)
+	}
 	// The window may ask first, as the editor does with unsaved changes,
 	// when the user closes it; the app closing it does not ask.
 	win.OnClose(func(e *mygo.CloseEvent) {
@@ -85,7 +92,8 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 // it, closes with it and cannot be minimized, as a dialog. A top-level
 // window is beside the main one, not above it: it has no owner, is not
 // modal and can be minimized, and whichever window is clicked comes to
-// the front.
+// the front. A Cascade window, as a new main window, opens offset from
+// the parent's corner instead, as a browser's new window does.
 func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds mygo.Rectangle) mygo.WindowOptions {
 	opts := mygo.WindowOptions{
 		Title:          spec.Title(),
@@ -97,6 +105,9 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 		X:              bounds.X + (bounds.Width-spec.Width)/2,
 		Y:              bounds.Y + (bounds.Height-spec.Height)/2,
 	}
+	if spec.Cascade {
+		opts.X, opts.Y = bounds.X+cascadeOffset, bounds.Y+cascadeOffset
+	}
 	if !spec.TopLevel {
 		opts.Parent = parent
 		opts.Modal = spec.Modal
@@ -104,6 +115,10 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 	}
 	return opts
 }
+
+// cascadeOffset is how far down and right of its parent's corner a
+// Cascade window opens, in DIPs: about a title bar's height.
+const cascadeOffset = 30
 
 func (p *platform) RetitleWindow(kind app.WindowKind) {
 	if w := p.windows[kind]; w != nil {
@@ -149,8 +164,8 @@ func (p *platform) retitle() {
 	}
 }
 
-func (p *platform) OpenFiles(title string, folder bool) ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: p.win, Title: title, Directory: folder, Multiple: !folder})
+func (p *platform) OpenFiles(parent app.WindowKind, title string, folder bool) ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: p.owner(parent), Title: title, Directory: folder, Multiple: !folder})
 }
 
 func (p *platform) ChooseFolder(parent app.WindowKind, title string) (string, error) {
@@ -279,10 +294,30 @@ func (p *platform) WriteClipboardData(data transfer.Data) error {
 	return mygo.Clipboard.Write(data)
 }
 
-// SetFullScreen and IsFullScreen put the main window in the system's full
-// screen, for the app's (internal/app/fullscreen.go).
-func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
-func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
+// SetFullScreen and IsFullScreen put the main window of kind in the
+// system's full screen, for the app's (internal/app/fullscreen.go).
+func (p *platform) SetFullScreen(kind app.WindowKind, on bool) {
+	if w := p.mainWindow(kind); w != nil {
+		w.SetFullScreen(on)
+	}
+}
+
+func (p *platform) IsFullScreen(kind app.WindowKind) bool {
+	w := p.mainWindow(kind)
+	return w != nil && w.IsFullScreen()
+}
+
+// mainWindow is the main window of kind, WindowMain the first: nil when
+// it is not open.
+func (p *platform) mainWindow(kind app.WindowKind) *mygo.Window {
+	if kind == app.WindowMain {
+		return p.win
+	}
+	if w := p.windows[kind]; w != nil {
+		return w.win
+	}
+	return nil
+}
 
 func mainWindowOptions(workArea mygo.Rectangle) mygo.WindowOptions {
 	opts := mygo.WindowOptions{Width: 1280, Height: 820, MinWidth: 900, MinHeight: 560}
@@ -346,8 +381,8 @@ func main() {
 			}
 		})
 		// Its children close with it, before this runs; CloseAll closes
-		// the top-level windows, which have no parent: the file editor
-		// and the panels' windows.
+		// the top-level windows, which have no parent: the other main
+		// windows, the file editor and the panels' windows.
 		plat.win.OnClosed(func() {
 			if plat.tray != nil {
 				plat.tray.Destroy()

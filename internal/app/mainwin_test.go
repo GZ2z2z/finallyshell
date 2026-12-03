@@ -56,10 +56,19 @@ func TestMainWindowsKeepTheirOwnState(t *testing.T) {
 		t.Errorf("the first window's tab = %d", first.bottomTab)
 	}
 
-	// What means every session goes over both windows.
-	if n := a.sessionCount(); n != 3 {
-		t.Errorf("sessionCount = %d, want 3", n)
+	// What means every session goes over both windows; a window's list
+	// counts its own.
+	if n := len(a.everySession()); n != 3 {
+		t.Errorf("everySession has %d, want 3", n)
 	}
+	if n := a.sessionCount(); n != 1 {
+		t.Errorf("sessionCount = %d, want 1", n)
+	}
+	a.in(second, func() {
+		if n := a.sessionCount(); n != 2 {
+			t.Errorf("the second window's sessionCount = %d, want 2", n)
+		}
+	})
 	if !a.isOpen(db) || a.winOf(db) != second || a.winOf(web) != first {
 		t.Error("winOf does not find the sessions' windows")
 	}
@@ -72,5 +81,30 @@ func TestMainWindowsKeepTheirOwnState(t *testing.T) {
 	}
 	if a.isOpen(cache) {
 		t.Error("the closed session is still open")
+	}
+}
+
+// What waits for an answer to go on in a window, as a session to open
+// once its password is read, runs in that window, and not at all once
+// the window has closed.
+func TestResumeInClosedWindow(t *testing.T) {
+	a, _ := testApp(t)
+	second := newMainWin()
+	a.wins = append(a.wins, second)
+	h := &config.Host{ID: "web", Name: "web-1", Addr: "10.0.0.1", User: "root"}
+	open := a.resumeIn(second, func() {
+		if a.mainWin != second {
+			t.Error("not in the window that asked")
+		}
+		a.sessions = append(a.sessions, newSession(h))
+	})
+	open()
+	if len(second.sessions) != 1 || len(a.wins[0].sessions) != 0 {
+		t.Fatalf("rows: second %d, first %d", len(second.sessions), len(a.wins[0].sessions))
+	}
+	a.wins = a.wins[:1] // the window closed
+	open()
+	if len(second.sessions) != 1 || len(a.everySession()) != 0 {
+		t.Errorf("a session opened in a closed window: %d rows there, %d in the app", len(second.sessions), len(a.everySession()))
 	}
 }

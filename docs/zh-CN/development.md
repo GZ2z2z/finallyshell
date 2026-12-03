@@ -258,7 +258,7 @@ internal/
     secrets.go       记住密码：凭据存储的键、后台读写队列、“记住密码”、密码框、彻底删除和复制连接时的密码
     closing.go       关闭主窗口、退出时做什么：隐藏到托盘、先确认
     windows.go       子窗口：按种类打开/聚焦/关闭，重绘所有窗口
-    mainwin.go       一个主窗口的状态（mainWin：它的会话、选中的行、左侧面板的页、底部面板的标签、它的对话框），App 嵌入当前使用的那个：a.in(w, fn)、inWindowOf(s, fn)、everySession、isOpen
+    mainwin.go       一个主窗口的状态（mainWin：它的会话、选中的行、左侧面板的页、底部面板的标签、它的对话框），App 嵌入当前使用的那个：a.in(w, fn)、inWindowOf(s, fn)、everySession、isOpen；第一个以外的主窗口、在窗口之间移动会话、“在新窗口打开”
     format.go        大小、速度、延迟的格式化
 ```
 
@@ -275,9 +275,10 @@ internal/
 
 子窗口是这样工作的：
 
-- 每种窗口（`WindowKind`）同时只开一个：`a.openWindow(spec, view)` 在已经打开时只把它提到前面。`WindowSpec` 写标题（locales 里的函数，切换语言时重新取）、内容区大小、最小尺寸、父窗口（默认主窗口）和是否模态。`TopLevel` 让它成为和主窗口并排的窗口，而不是子窗口：没有所有者，不是模态，可以最小化，点哪个窗口哪个就到前面。文件编辑器和面板的窗口是顶层窗口；它们的询问画在自己的视图里，不会开在它们后面。
+- 每种窗口（`WindowKind`）同时只开一个：`a.openWindow(spec, view)` 在已经打开时只把它提到前面。`WindowSpec` 写标题（locales 里的函数，切换语言时重新取）、内容区大小、最小尺寸、父窗口（默认是发起的主窗口）和是否模态。`TopLevel` 让它成为和主窗口并排的窗口，而不是子窗口：没有所有者，不是模态，可以最小化，点哪个窗口哪个就到前面。文件编辑器和面板的窗口是顶层窗口；它们的询问画在自己的视图里，不会开在它们后面。
 - 窗口里按 Esc（macOS 上还有 Cmd+W）或调用 `a.closeWindow(kind)` 关闭。关闭父窗口会一起关闭它的子窗口；关闭主窗口会关闭所有子窗口，MyGo 不会跟着关掉的顶层窗口由主窗口关闭时调用的 `App.CloseAll` 关闭。`WindowSpec.OwnKeys` 把 Esc 和 Cmd+W 留给窗口自己（文件编辑器用 Cmd+W 关闭标签）。`CloseRequested` 在用户点关闭按钮时先问窗口，返回 false 就不关（编辑器有没保存的修改时先问），程序自己关窗口不问。`Closed` 在窗口关掉后调用。标题变了（编辑器换了标签）调用 `Platform.RetitleWindow`。
-- 一个主窗口的状态是一个 `mainWin`（`mainwin.go`），`App` 嵌入当前使用的那个：`a.sessions`、`a.active`、`a.bottomTab` 等等是正在构建视图的那个窗口的（`viewOf`），不在视图里时是第一个窗口的。现在只有一个主窗口，这样拆是为了以后开更多。不是主窗口视图的代码要改某个会话所在窗口显示的内容时（比如 goroutine 投递的工作），用 `a.inWindowOf(s, fn)`；“所有会话”用 `a.everySession()`，“它还开着吗”用 `a.isOpen(s)`，不要写 `slices.Contains(a.sessions, s)`。
+- 一个主窗口的状态是一个 `mainWin`（`mainwin.go`），`App` 嵌入当前使用的那个：`a.sessions`、`a.active`、`a.bottomTab` 等等是正在构建视图的那个窗口的（`viewOf`），不在视图里时是第一个窗口的。不是主窗口视图的代码要改某个会话所在窗口显示的内容时（比如 goroutine 投递的工作），用 `a.inWindowOf(s, fn)`；“所有会话”用 `a.everySession()`，“它还开着吗”用 `a.isOpen(s)`，不要写 `slices.Contains(a.sessions, s)`。
+- 第一个以外的主窗口（`openMainWindow`）也经 `openWindow` 打开，是各有一种 kind 的顶层窗口（`main:1`、`main:2`……，即 `mainWin.kind`；第一个窗口的是 `WindowMain`），带 `OwnKeys`，Esc 和关闭标签的快捷键留给视图自己；带 `Main`，平台在第一个窗口隐藏到托盘时一起隐藏它们、显示时一起显示（`closeWindows` 不关它们）；带 `Cascade`，开在来源窗口的右下方，而不是居中在它上面。不写 `Parent` 的窗口开在当前使用的主窗口（发起的那个）上面；`a.here()` 是正在构建视图的窗口（包括面板窗口），给文件选择框和 `Confirmation.Parent` 用。它们的 `CloseRequested` 像“关闭全部”那样询问，`Closed` 关掉它们的行并把 `mainWin` 从 `a.wins` 里去掉，最后一行关闭或移走的窗口由 `closeIfEmpty` 关闭。`moveToWindow` 在窗口之间移动会话和它的面板行：终端不绑定窗口，它的视图直接在另一个窗口里构建。全屏按窗口分开：平台的 `SetFullScreen` 带窗口的 kind。`buildMain` 里每帧做的事（保存布局和命令编辑器的文字、同步）在每个窗口的帧里都跑；它们不到时间什么也不做，所以窗口多了也不会做得更频繁。
 - 所有窗口共用一个 `App`，都在 UI 线程上。一个窗口只会在自己的输入之后重绘。改了别的窗口也显示的状态（保存的主机、设置）之后调用 `a.redraw()`，重绘所有窗口。`App.post` 投递的工作做完也会重绘所有窗口。
 - 测试里 `fakePlatform` 记下打开的窗口，`p.show(t, kind)` 用一个单独的 `ui.Tester` 画出它的内容。
 
