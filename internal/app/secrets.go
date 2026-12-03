@@ -274,7 +274,7 @@ func (a *App) readChainSecrets(h *config.Host, then func()) bool {
 // goroutine calls to wait for it, as it connects: "" for a key without
 // one. Else it returns nil.
 func (a *App) storedPassphrase(h *config.Host) func(ctx context.Context) string {
-	if h.Auth != config.AuthKey {
+	if h.Auth != config.AuthKey || h.UsesManagedKey() {
 		return nil
 	}
 	ch := make(chan string, 1)
@@ -503,6 +503,9 @@ func loginRefused(h *config.Host, err error) bool {
 	case config.AuthAgent:
 		return false // no secret: the agent's keys
 	case config.AuthKey:
+		if h.UsesManagedKey() {
+			return false // its passphrase is kept with it, checked as it was imported
+		}
 		return errors.Is(err, sshx.ErrNeedPassphrase) || errors.Is(err, x509.IncorrectPasswordError)
 	}
 	return errors.Is(err, sshx.ErrNoAuth) || sshx.Classify(err) == "auth"
