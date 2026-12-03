@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"runtime"
-	"slices"
 	"sync"
 
 	"finallyshell/internal/config"
@@ -258,6 +257,9 @@ func (a *App) readChainSecrets(h *config.Host, then func()) bool {
 			needs = append(needs, n)
 		}
 	}
+	// then goes on in the window that asked, as it opens a session there.
+	w, do := a.mainWin, then
+	then = func() { a.in(w, do) }
 	for i, n := range needs {
 		// The reads answer in order: the last one's then runs last.
 		if i == len(needs)-1 {
@@ -453,7 +455,7 @@ func (a *App) loggedIn(h *config.Host) {
 // it logs in, with "Remember password".
 func (a *App) loginFailed(s *Session, err error) {
 	h := s.Host
-	if h == nil || a.pwOpen || !slices.Contains(a.sessions, s) {
+	if h == nil || a.pwOpen || !a.isOpen(s) {
 		return
 	}
 	need := a.refusedSecret(h, err)

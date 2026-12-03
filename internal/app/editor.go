@@ -84,6 +84,7 @@ type connEditor struct {
 	key                     keyChoice // the key of the key manager, or the key file (editor_keys.go)
 	remember                bool      // in the system's credential store
 	monitor                 bool
+	loginCommandID          string
 	termType                string
 	backspace               config.BackspaceKey
 	delete                  config.DeleteKey
@@ -150,6 +151,7 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 		ed.key = a.keyChoiceOf(h)
 		ed.remember = h.RemembersPassword()
 		ed.monitor = h.MonitorEnabled()
+		ed.loginCommandID = h.LoginCommandID
 		ed.termType, ed.backspace, ed.delete, ed.encoding = h.TermType, h.Backspace, h.Delete, h.Encoding
 	}
 	if h == nil || h.Auth != config.AuthKey {
@@ -248,6 +250,7 @@ func (a *App) saveEditor() {
 	a.saveKeyChoice(h, ed)
 	a.keepLogin(h, secret, ed.remember, ed.readingSecret)
 	h.NoMonitor = !ed.monitor
+	h.LoginCommandID = ed.loginCommandID
 	h.TermType, h.Backspace, h.Delete, h.Encoding = strings.TrimSpace(ed.termType), ed.backspace, ed.delete, ed.encoding
 	if h.TermType == config.DefaultTermType {
 		h.TermType = ""
@@ -346,8 +349,7 @@ func (a *App) editorView(c *ui.Context) {
 }
 
 // sshPage is the editor's first page: the address, how to log in, and
-// whether to monitor the server. input marks a text input whose Enter is
-// OK.
+// options for the session. input marks a text input whose Enter is OK.
 func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	ui.Form(c, func() {
 		ui.Fieldset(c, locales.SectionGeneral(), func() {
@@ -405,11 +407,61 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 			}
 		})
 		ui.Fieldset(c, locales.SectionAdvanced(), func() {
+			a.loginCommandField(c, ed)
 			ui.Field(c, "", func() {
 				ui.Checkbox(c, &ed.monitor, locales.MonitorChannel())
 			}).Description(locales.MonitorChannelHint())
+		}).Gap(6)
+	})
+}
+
+// loginCommandField keeps a missing reference selected until the user
+// explicitly chooses another command or None.
+func (a *App) loginCommandField(c *ui.Context, ed *connEditor) {
+	store := a.quick()
+	ids, labels := loginCommandChoices(store, ed.loginCommandID)
+	ui.Field(c, locales.FieldLoginCommand(), func() {
+		selected := labels[slices.Index(ids, ed.loginCommandID)]
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			selectCommand := ui.Select(c, &selected, labels).Label(locales.FieldLoginCommand())
+			if len(store.Commands) == 0 {
+				selectCommand.Width(144)
+				ui.Text(c, locales.LoginCommandEmpty()).TextColor(c.Theme().TextMuted).FontSize(12).Grow(1).MinWidth(0)
+			} else {
+				selectCommand.FillWidth().Tooltip(locales.LoginCommandHint())
+			}
+			if selectCommand.Changed() {
+				ed.loginCommandID = ids[slices.Index(labels, selected)]
+			}
 		})
 	})
+}
+
+// loginCommandChoices follows the Commands panel's group and command order.
+func loginCommandChoices(store *config.QuickCommands, current string) (ids, labels []string) {
+	ids, labels = []string{""}, []string{locales.LoginCommandNone()}
+	if current != "" && store.Command(current) == nil {
+		ids = append(ids, current)
+		labels = append(labels, locales.LoginCommandMissing())
+	}
+	used := make(map[string]bool)
+	for _, label := range labels {
+		used[label] = true
+	}
+	groupIDs, groupLabels := quickGroupChoices(store)
+	for i, groupID := range groupIDs {
+		for _, cmd := range store.InGroup(groupID) {
+			label := cmd.Title()
+			if groupID != "" {
+				label = groupLabels[i] + " / " + label
+			} else if store.Group(cmd.Group) != nil {
+				continue // shown under its group
+			}
+			ids = append(ids, cmd.ID)
+			labels = append(labels, uniqueQuickLabel(label, used))
+		}
+	}
+	return ids, labels
 }
 
 // agentField is the SSH agent's line of the editor, for a host that logs

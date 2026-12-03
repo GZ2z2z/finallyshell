@@ -59,6 +59,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
     "auth": "key", "keyPath": "~/.ssh/id_ed25519",
     "folder": "f2", "notes": "备注", "noMonitor": true,
     "termType": "vt220", "backspace": "ctrl-h", "noRememberPassword": true,
+    "loginCommandId": "c1",
     "monitorIfaces": ["eth0", "wg0"],
     "proxy": {"kind": "jump", "jumpHost": "h2"},
     "tunnels": [
@@ -113,6 +114,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `backspace` | 跟随全局设置（`termBackspace`）。 | `del`：退格键发送 `^?`；`ctrl-h`：发送 `^H`。 |
 | `delete` | 跟随全局设置（`termDelete`）。 | `vt220`：删除键发送 `ESC [3~`；`del`：`^?`；`ctrl-h`：`^H`。 |
 | `encoding` | 跟随全局设置（`termEncoding`）。 | `utf-8`、`gbk`、`gb18030`、`big5`、`shift_jis`、`euc-jp`、`euc-kr`、`iso-8859-1` 或 `windows-1252`；不认识的值按 UTF-8。 |
+| `loginCommandId` | 不发送登录命令。 | 保存的[快捷命令](#quickcommandsjson)的 ID。如果本机缺少该命令，主机会保留 ID，并跳过发送。 |
 | `noRememberPassword` | 记住密码。 | `true`：关掉了“记住密码”。 |
 
 ### 安全

@@ -1018,6 +1018,16 @@ on the left and OK and Cancel at the bottom.
   ("Browse…" chooses it) and its Passphrase.
 - "Remember password" ("Remember passphrase" for a key file), on by
   default.
+- "Login command" defaults to "None". Choose a quick command saved in the
+  Commands panel to send its current contents once to the first interactive
+  terminal when you open the session or reconnect manually. Multi-line
+  commands follow the saved command's Enter setting. If the command is
+  missing on this machine, its choice stays visible and nothing is sent.
+  With terminal directory following enabled, the Files panel follows a
+  directory change such as `cd /srv/app` while that terminal has focus.
+  Use this for hosts that open a shell. A session that opens a menu or
+  password prompt receives the command as input there. Quick commands are
+  stored in plain text, so keep passwords and tokens out of them.
 - "Enable exec channel (server monitor)".
 
 Errors are shown under the field they belong to.

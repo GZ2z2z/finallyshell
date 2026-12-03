@@ -1998,6 +1998,56 @@ func (msgs Messages) FieldNotes() string {
 	return Catalog.Format(msgs.locale, "fieldNotes", nil)
 }
 
+// FieldLoginCommand says "Login command"
+// in the language the app shows.
+func FieldLoginCommand() string { return In(i18n.Locale()).FieldLoginCommand() }
+
+// FieldLoginCommand says "Login command"
+// in the language of msgs.
+func (msgs Messages) FieldLoginCommand() string {
+	return Catalog.Format(msgs.locale, "fieldLoginCommand", nil)
+}
+
+// LoginCommandHint says "Sent to the first terminal on open or reconnect."
+// in the language the app shows.
+func LoginCommandHint() string { return In(i18n.Locale()).LoginCommandHint() }
+
+// LoginCommandHint says "Sent to the first terminal on open or reconnect."
+// in the language of msgs.
+func (msgs Messages) LoginCommandHint() string {
+	return Catalog.Format(msgs.locale, "loginCommandHint", nil)
+}
+
+// LoginCommandNone says "None"
+// in the language the app shows.
+func LoginCommandNone() string { return In(i18n.Locale()).LoginCommandNone() }
+
+// LoginCommandNone says "None"
+// in the language of msgs.
+func (msgs Messages) LoginCommandNone() string {
+	return Catalog.Format(msgs.locale, "loginCommandNone", nil)
+}
+
+// LoginCommandMissing says "Missing command"
+// in the language the app shows.
+func LoginCommandMissing() string { return In(i18n.Locale()).LoginCommandMissing() }
+
+// LoginCommandMissing says "Missing command"
+// in the language of msgs.
+func (msgs Messages) LoginCommandMissing() string {
+	return Catalog.Format(msgs.locale, "loginCommandMissing", nil)
+}
+
+// LoginCommandEmpty says "Add a quick command in the Commands panel."
+// in the language the app shows.
+func LoginCommandEmpty() string { return In(i18n.Locale()).LoginCommandEmpty() }
+
+// LoginCommandEmpty says "Add a quick command in the Commands panel."
+// in the language of msgs.
+func (msgs Messages) LoginCommandEmpty() string {
+	return Catalog.Format(msgs.locale, "loginCommandEmpty", nil)
+}
+
 // Browse says "Browse…"
 // in the language the app shows.
 func Browse() string { return In(i18n.Locale()).Browse() }
