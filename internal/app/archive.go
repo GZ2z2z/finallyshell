@@ -65,9 +65,9 @@ func (a *App) pickAndUploadArchive(s *Session, dir string) {
 	if s.sftp == nil || dir == "" {
 		return
 	}
-	title := locales.ChooseArchiveUpload()
+	title, parent := locales.ChooseArchiveUpload(), a.here()
 	go func() {
-		paths, err := a.plat.OpenFiles(title, true)
+		paths, err := a.plat.OpenFiles(parent, title, true)
 		if err != nil || len(paths) == 0 {
 			return
 		}

@@ -60,14 +60,15 @@ func (p *fakeWindows) userClose(kind WindowKind) bool {
 }
 
 // CloseWindow closes the window and its children, children first, as
-// MyGo does.
+// MyGo does: not the top-level windows opened over it, which it does not
+// own.
 func (p *fakeWindows) CloseWindow(kind WindowKind) {
 	w := p.windows[kind]
 	if w == nil {
 		return
 	}
 	for k, c := range p.windows {
-		if c.spec.Parent == kind {
+		if c.spec.Parent == kind && !c.spec.TopLevel {
 			p.CloseWindow(k)
 		}
 	}

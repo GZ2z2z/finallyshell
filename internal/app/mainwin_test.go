@@ -56,10 +56,19 @@ func TestMainWindowsKeepTheirOwnState(t *testing.T) {
 		t.Errorf("the first window's tab = %d", first.bottomTab)
 	}
 
-	// What means every session goes over both windows.
-	if n := a.sessionCount(); n != 3 {
-		t.Errorf("sessionCount = %d, want 3", n)
+	// What means every session goes over both windows; a window's list
+	// counts its own.
+	if n := len(a.everySession()); n != 3 {
+		t.Errorf("everySession has %d, want 3", n)
 	}
+	if n := a.sessionCount(); n != 1 {
+		t.Errorf("sessionCount = %d, want 1", n)
+	}
+	a.in(second, func() {
+		if n := a.sessionCount(); n != 2 {
+			t.Errorf("the second window's sessionCount = %d, want 2", n)
+		}
+	})
 	if !a.isOpen(db) || a.winOf(db) != second || a.winOf(web) != first {
 		t.Error("winOf does not find the sessions' windows")
 	}

@@ -433,7 +433,7 @@ internal/
     secrets.go       remembering passwords: credential store keys, the background read/write queue, "Remember password", the password prompt, passwords on permanent delete and duplicate
     closing.go       what closing the main window and quitting do: hiding to the tray, asking first
     windows.go       child windows: opening, focusing and closing by kind, redrawing every window
-    mainwin.go       the state of one main window (mainWin: its sessions, the row selected, the left panel's page, the bottom panel's tab, its dialogs), which App embeds for the window in use: a.in(w, fn), inWindowOf(s, fn), everySession, isOpen
+    mainwin.go       the state of one main window (mainWin: its sessions, the row selected, the left panel's page, the bottom panel's tab, its dialogs), which App embeds for the window in use: a.in(w, fn), inWindowOf(s, fn), everySession, isOpen; the main windows after the first, moving a session between windows, "Open in new window"
     format.go        formatting sizes, speeds and latency
 ```
 
@@ -480,7 +480,7 @@ How child windows work:
   `a.openWindow(spec, view)` brings it to the front if it is already open.
   `WindowSpec` gives the title (a function from locales, fetched again when
   the language changes), the content size, the minimum size, the parent
-  window (the main window by default) and whether it is modal.
+  window (by default the main window that asked) and whether it is modal.
   `TopLevel` makes it a window beside the main one instead of a child: no
   owner, not modal, minimizable, and whichever window is clicked comes to
   the front. The file editor and the panels' windows are top-level; their
@@ -499,12 +499,31 @@ How child windows work:
 - The state of a main window is a `mainWin` (`mainwin.go`), and `App` embeds
   the one in use: `a.sessions`, `a.active`, `a.bottomTab` and the rest are
   those of the window whose view is being built (`viewOf`), and outside a
-  view the first window's. The app has one main window for now; the split
-  is there for more. Code that is not a main window's view and changes
-  what a window shows for a session, as what a goroutine posts, runs with
-  `a.inWindowOf(s, fn)`; what means every session goes over
+  view the first window's. Code that is not a main window's view and
+  changes what a window shows for a session, as what a goroutine posts,
+  runs with `a.inWindowOf(s, fn)`; what means every session goes over
   `a.everySession()`, and "is it still open" is `a.isOpen(s)`, never
   `slices.Contains(a.sessions, s)`.
+- The main windows after the first (`openMainWindow`) open through
+  `openWindow` too, as top-level windows of a kind each (`main:1`,
+  `main:2`, …, `mainWin.kind`; the first's is `WindowMain`), with
+  `OwnKeys`, so that Escape and the close-tab key stay the view's;
+  `Main`, which the platform hides to the tray with the first window and
+  shows again with it (`closeWindows` leaves them open); and `Cascade`,
+  which opens them offset from the window they came from rather than
+  centered over it. A window opened with no `Parent` opens over the main
+  window in use, the one that asked; `a.here()` is the window whose view
+  is being built, a panel window's included, for file choosers and
+  `Confirmation.Parent`. Their `CloseRequested` asks as "Close all"
+  does, `Closed` closes their rows and drops the `mainWin` from
+  `a.wins`, and `closeIfEmpty` closes one whose last row closed or moved
+  away. `moveToWindow` moves a session and its panel row between
+  windows: the terminal is not tied to a window, so its view simply
+  builds in the other. Full screen is per window: the platform's
+  `SetFullScreen` takes the window's kind. The per-frame work in
+  `buildMain` (saving the layout and the command editor's text, sync)
+  runs in each window's frames; each of them does nothing until its
+  time comes, so that more windows do it no more often.
 - All windows share one `App`, and all run on the UI thread. A window is
   redrawn only after its own input. After changing state that other
   windows also show (saved hosts, settings), call `a.redraw()` to redraw

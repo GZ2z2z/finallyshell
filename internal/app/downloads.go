@@ -227,7 +227,7 @@ func (a *App) downloadFolderLine(c *ui.Context) {
 		ui.Icon(c, icons.Get("folder")).FontSize(14).TextColor(folderColor).Shrink(0)
 		widgets.MiddleText(c, dir, 12.5, 0).Tooltip(dir)
 		if smallButton(c, locales.ChangeFolder()).Disabled(a.transfers.popover.choosing).Clicked() {
-			a.chooseDownloadDir(WindowMain)
+			a.chooseDownloadDir(a.here())
 		}
 		if smallButton(c, showFolderLabel(runtime.GOOS)).Clicked() {
 			a.showDownloadDir()

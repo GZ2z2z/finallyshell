@@ -25,9 +25,10 @@ type Platform interface {
 	// Post runs fn on the UI thread, then draws every open window again.
 	// It returns without waiting.
 	Post(fn func())
-	// OpenFiles asks for files to upload, or one folder with folder set:
-	// nil when canceled. It blocks; the app calls it on a goroutine.
-	OpenFiles(title string, folder bool) ([]string, error)
+	// OpenFiles asks for files to upload, or one folder with folder set,
+	// over the window of parent as OpenFile does: nil when canceled. It
+	// blocks; the app calls it on a goroutine.
+	OpenFiles(parent WindowKind, title string, folder bool) ([]string, error)
 	// ChooseFolder asks for a folder to download into, over the window of
 	// parent as OpenFile does: "" when canceled. It blocks too.
 	ChooseFolder(parent WindowKind, title string) (string, error)
@@ -88,19 +89,20 @@ type Platform interface {
 	// its spec's Title, as it changed.
 	RetitleWindow(kind WindowKind)
 	// FocusWindow brings the open window of kind to the front, with the
-	// keyboard; WindowMain the main window, out of the tray too.
+	// keyboard; WindowMain the first main window, out of the tray too.
 	FocusWindow(kind WindowKind)
 	// CloseWindow closes the window of kind, and its children.
 	CloseWindow(kind WindowKind)
 	// Redraw draws every open window again, the main one included.
 	Redraw()
 
-	// HideToTray hides the main window to an
-	// icon in the tray (the menu bar on macOS) whose menu shows it again
+	// HideToTray hides the first main window, and the others (Main), to an
+	// icon in the tray (the menu bar on macOS) whose menu shows them again
 	// or quits. It returns false, leaving the window as it is, when the
 	// system has no tray.
 	HideToTray() bool
-	// Confirm asks q in a message box and tells whether the user chose OK.
+	// Confirm asks q in a message box, over the window of q.Parent, and
+	// tells whether the user chose OK.
 	// It blocks; the app calls it on a goroutine.
 	Confirm(q Confirmation) bool
 	// Quit quits the app, as the tray's Quit does: the platform asks
@@ -139,6 +141,9 @@ type Platform interface {
 // share, as the hosts, the settings, the transfers and the dialogs' own
 // windows, stays in App. See mainwin.go.
 type mainWin struct {
+	// kind is the window's, as a Parent and for FocusWindow: WindowMain
+	// for the first, mainKind for the others (mainwin.go).
+	kind     WindowKind
 	sessions []*Session // new tabs included
 	active   int
 	sessList ui.ListState
@@ -178,6 +183,10 @@ type mainWin struct {
 	pwRemember bool  // "Remember password"
 	pwErr      error // why the last one did not work, or nil
 
+	// afterList is what a session row's menu asked for, as moving the
+	// session to another window, which runs once the list is built.
+	afterList func()
+
 	// Asking whether to close a session (closing.go).
 	askingCloseSession bool
 	// The System info popover.
@@ -195,6 +204,12 @@ type App struct {
 	// (mainwin.go).
 	*mainWin
 	wins []*mainWin
+	// winCount counts the main windows opened after the first, which
+	// names their kinds.
+	winCount int
+	// managerFrom is the main window the connection manager was opened
+	// from, where the connections it opens go (connectTarget).
+	managerFrom *mainWin
 
 	plat     Platform
 	settings config.Settings
@@ -531,14 +546,16 @@ func (a *App) closeRow(s *Session) {
 		a.active = 0
 	}
 	a.leavePanelRow(-1)
+	a.closeIfEmpty(a.mainWin)
 }
 
-// CloseAll ends every connection, as the main window closes, closes the
-// secondary windows, and saves the pane sizes the user changed and the
-// command editor's text.
+// CloseAll ends every connection, as the first main window closes,
+// closes the secondary windows and the other main windows, and saves the
+// pane sizes the user changed and the command editor's text.
 func (a *App) CloseAll() {
 	a.fe.discard = true // the editor's changes go with the app
 	a.closeWindows()
+	a.closeMainWindows()
 	if a.layoutDirty {
 		a.saveLayout()
 	}
