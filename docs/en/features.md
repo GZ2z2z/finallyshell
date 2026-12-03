@@ -157,7 +157,9 @@ The bottom left of the window is a vertical list of sessions, on the
 "Sessions (N)" page of the switch at its top. Each has a status dot:
 green for connected, yellow for
 connecting, red for failed. The list scrolls, and sessions can be
-reordered by dragging. The context menu of a session has Reconnect,
+reordered by dragging: a line shows where the row will go, and the list
+scrolls as the row nears its top or bottom. Dragged out of the window, a
+session moves to another (see [More windows](#more-windows)). The context menu of a session has Reconnect,
 Duplicate session, Move to new window, Move to window (see
 [More windows](#more-windows)), Disconnect, Rename and Close.
 
@@ -279,6 +281,19 @@ bar and bottom panel, with sessions of its own.
   window's number, the first being 1, and its sessions) and moves the
   session to the end of that window's list. SSH sessions and local
   terminals move; a new tab does not.
+- A session also moves by dragging its row, as a tab out of Chrome. Let
+  go outside the window, over none of the app's windows, it opens in a
+  new window there, the pointer near the new window's top-left corner,
+  kept on the screen. Let go over another main window, it goes to the
+  end of that window's list; when windows overlap, the one focused last
+  takes it. Let go in its own list, it only changes places; let go
+  anywhere else in its own window, its title bar included, nothing
+  moves, nor does Esc during the drag. The only session of a window
+  other than the first, let go over no window, stays where it is. Other
+  windows, as the options or a panel's, take no session. On Linux under
+  Wayland, where the app cannot tell where windows are, a session let go
+  outside its window always opens in a new window, which the system
+  places.
 - A session moves as it is: connected or connecting, with its terminal
   and scrollback, its panes, its transfers and its name. Its panel row
   and panel window go with it. The window it leaves selects the next

@@ -364,6 +364,7 @@ internal/
     options_layout.go the Layout page of the options: the thumbnail and its drag, the selects, the presets, Restore defaults
     session.go       one session: connection, terminal, monitor, SFTP; translating error messages
     sidebar.go       left side: monitor panel, vertical session list
+    sessiondrag.go   dragging a session row: reordering the list with its line, and out of the window into another main window or a new one
     conntree.go      the left panel's Connections page: the switch between its pages, the connection manager's tree in one column, the folders kept open
     paneltab.go      the bottom panel maximized in place of the terminal, or in a window of its own with a row in the list, sharing the session's connection (connSession)
     local.go         local terminals: a tab running a program on this computer (no Host), opening and starting it, what the monitor and the panel's pages show for it, its option
@@ -524,6 +525,25 @@ How child windows work:
   `buildMain` (saving the layout and the command editor's text, sync)
   runs in each window's frames; each of them does nothing until its
   time comes, so that more windows do it no more often.
+- The session list drags its rows itself (`sessiondrag.go`), not with
+  `ListState.Reorder`, which tells the app nothing of a row let go past
+  the window's edge: a session row is a `Drag` source of a
+  `sessionDrag`, the list is its `Drop` target and works out the place
+  from the rows' bounds, the rows paint the line where it would go, and
+  MyGo scrolls the list near its edges as it does any scroll container.
+  The row then takes the press, so it chooses its session on a click
+  itself (`chooseRow`) and reconnects on `DoubleClicked`. A row let go
+  over nothing reports where (`DragMissed`, in the window's
+  coordinates); `dropOutside` adds the window's
+  `Platform.WindowBounds` to get the point on the screen, asks the main
+  windows in `Platform.WindowOrder` (front first: the one focused last,
+  as no system tells the order) which holds it, and moves the session
+  there with `moveToWindow`, or to a new window opened at the point
+  (`WindowSpec.At`, which the platform keeps on the display's work area
+  with `placeAt`), once the list is built (`a.afterList`). Under
+  Wayland `WindowBounds` tells nothing, and a row let go outside the
+  window opens a new window that the system places. In tests,
+  `fakePlatform`'s `place` puts a window on the screen.
 - All windows share one `App`, and all run on the UI thread. A window is
   redrawn only after its own input. After changing state that other
   windows also show (saved hosts, settings), call `a.redraw()` to redraw

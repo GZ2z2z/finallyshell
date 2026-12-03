@@ -129,7 +129,12 @@ const (
 // size, offset from the window from, and returns it. It shows the session
 // list, whatever page the settings keep for the left panel, as it opens
 // for the sessions it gets.
-func (a *App) openMainWindow(from *mainWin) *mainWin {
+func (a *App) openMainWindow(from *mainWin) *mainWin { return a.openMainWindowAt(from, nil) }
+
+// openMainWindowAt is openMainWindow with the new window's content at the
+// point at of the screen, as a session row let go there opens one
+// (WindowSpec.At); nil offsets it from from's.
+func (a *App) openMainWindowAt(from *mainWin, at *ui.Point) *mainWin {
 	a.winCount++
 	w := newMainWin()
 	w.kind = mainKind(a.winCount)
@@ -157,7 +162,8 @@ func (a *App) openMainWindow(from *mainWin) *mainWin {
 		OwnKeys:        true,
 		TopLevel:       true,
 		Main:           true,
-		Cascade:        true,
+		Cascade:        at == nil,
+		At:             at,
 		CloseRequested: func() bool { return a.mainWinCloseRequested(w) },
 		Closed:         func() { a.mainWinClosed(w) },
 		LeftFullScreen: func() { a.in(w, a.leftFullScreen) },
@@ -231,13 +237,17 @@ func canMoveToWindow(s *Session) bool { return s != nil && !s.isNewTab() }
 // the main window to, selected there, or to a new window for nil, which
 // comes to the front. Its window selects the neighbor, as closing it
 // would, and closes when it has no row left, unless it is the first.
-func (a *App) moveToWindow(s *Session, to *mainWin) {
+func (a *App) moveToWindow(s *Session, to *mainWin) { a.moveToWindowAt(s, to, nil) }
+
+// moveToWindowAt is moveToWindow with a new window's content at the point
+// at of the screen (openMainWindowAt).
+func (a *App) moveToWindowAt(s *Session, to *mainWin, at *ui.Point) {
 	from := a.winOf(s)
 	if from == nil || !canMoveToWindow(s) || to == from || to != nil && !slices.Contains(a.wins, to) {
 		return
 	}
 	if to == nil {
-		to = a.openMainWindow(from)
+		to = a.openMainWindowAt(from, at)
 	}
 	var rows []*Session
 	a.in(from, func() { rows = a.takeRows(s) })

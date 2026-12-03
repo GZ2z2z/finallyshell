@@ -189,6 +189,7 @@ internal/
     options_layout.go 选项的“布局”页：缩略图和拖动、下拉框、预设、恢复默认
     session.go       一个会话：连接、终端、监控、SFTP；错误信息的翻译
     sidebar.go       左侧：监控面板、竖向会话列表
+    sessiondrag.go   拖动会话行：在列表里排序（带位置线），拖出窗口放到另一个主窗口或新窗口
     conntree.go      左侧面板的“连接”页：两页之间的切换、连接管理器的树（只有一列）、记住展开的文件夹
     paneltab.go      底部面板放大（占满终端的位置），或放到独立窗口并在列表里有一行，共用会话的连接（connSession）
     local.go         本地终端：在本机运行程序的标签（没有 Host），打开和启动它，监控和面板各页对它显示什么，它的选项
@@ -279,6 +280,7 @@ internal/
 - 窗口里按 Esc（macOS 上还有 Cmd+W）或调用 `a.closeWindow(kind)` 关闭。关闭父窗口会一起关闭它的子窗口；关闭主窗口会关闭所有子窗口，MyGo 不会跟着关掉的顶层窗口由主窗口关闭时调用的 `App.CloseAll` 关闭。`WindowSpec.OwnKeys` 把 Esc 和 Cmd+W 留给窗口自己（文件编辑器用 Cmd+W 关闭标签）。`CloseRequested` 在用户点关闭按钮时先问窗口，返回 false 就不关（编辑器有没保存的修改时先问），程序自己关窗口不问。`Closed` 在窗口关掉后调用。标题变了（编辑器换了标签）调用 `Platform.RetitleWindow`。
 - 一个主窗口的状态是一个 `mainWin`（`mainwin.go`），`App` 嵌入当前使用的那个：`a.sessions`、`a.active`、`a.bottomTab` 等等是正在构建视图的那个窗口的（`viewOf`），不在视图里时是第一个窗口的。不是主窗口视图的代码要改某个会话所在窗口显示的内容时（比如 goroutine 投递的工作），用 `a.inWindowOf(s, fn)`；“所有会话”用 `a.everySession()`，“它还开着吗”用 `a.isOpen(s)`，不要写 `slices.Contains(a.sessions, s)`。
 - 第一个以外的主窗口（`openMainWindow`）也经 `openWindow` 打开，是各有一种 kind 的顶层窗口（`main:1`、`main:2`……，即 `mainWin.kind`；第一个窗口的是 `WindowMain`），带 `OwnKeys`，Esc 和关闭标签的快捷键留给视图自己；带 `Main`，平台在第一个窗口隐藏到托盘时一起隐藏它们、显示时一起显示（`closeWindows` 不关它们）；带 `Cascade`，开在来源窗口的右下方，而不是居中在它上面。不写 `Parent` 的窗口开在当前使用的主窗口（发起的那个）上面；`a.here()` 是正在构建视图的窗口（包括面板窗口），给文件选择框和 `Confirmation.Parent` 用。它们的 `CloseRequested` 像“关闭全部”那样询问，`Closed` 关掉它们的行并把 `mainWin` 从 `a.wins` 里去掉，最后一行关闭或移走的窗口由 `closeIfEmpty` 关闭。`moveToWindow` 在窗口之间移动会话和它的面板行：终端不绑定窗口，它的视图直接在另一个窗口里构建。全屏按窗口分开：平台的 `SetFullScreen` 带窗口的 kind。`buildMain` 里每帧做的事（保存布局和命令编辑器的文字、同步）在每个窗口的帧里都跑；它们不到时间什么也不做，所以窗口多了也不会做得更频繁。
+- 会话列表自己拖动它的行（`sessiondrag.go`），不用 `ListState.Reorder`：后者在行被拖到窗口边缘以外松手时不告诉应用。会话行是 `sessionDrag` 的 `Drag` 来源，列表是它的 `Drop` 目标，按各行的位置算出放到哪里，行自己画出位置线；列表靠近顶部和底部时由 MyGo 滚动，和任何滚动容器一样。这样按下归这一行，所以点击时由它自己选中会话（`chooseRow`），双击用 `DoubleClicked` 重新连接。没有放到任何地方的行会报告松手的位置（`DragMissed`，窗口坐标）；`dropOutside` 加上窗口的 `Platform.WindowBounds` 得到屏幕上的点，按 `Platform.WindowOrder` 的顺序（前面的在先：最后获得焦点的那个，因为没有系统告诉窗口的前后顺序）问各个主窗口谁包含它，用 `moveToWindow` 把会话移过去，或移到在这一点打开的新窗口（`WindowSpec.At`，平台用 `placeAt` 让它留在显示器的工作区内），都在列表构建完之后（`a.afterList`）。Wayland 下 `WindowBounds` 什么也不告诉，拖出窗口的行开在一个由系统摆放的新窗口里。测试里用 `fakePlatform` 的 `place` 把窗口放到屏幕上。
 - 所有窗口共用一个 `App`，都在 UI 线程上。一个窗口只会在自己的输入之后重绘。改了别的窗口也显示的状态（保存的主机、设置）之后调用 `a.redraw()`，重绘所有窗口。`App.post` 投递的工作做完也会重绘所有窗口。
 - 测试里 `fakePlatform` 记下打开的窗口，`p.show(t, kind)` 用一个单独的 `ui.Tester` 画出它的内容。
 
