@@ -75,7 +75,6 @@ func (a *App) restoreLayout() {
 	if s.RightPanelWidth >= columnMinWidth && s.RightPanelWidth <= maxSavedWidth {
 		a.rightWidth = s.RightPanelWidth
 	}
-	a.widenForPanel()
 	if s.RightMonitorPercent > 0 && s.RightMonitorPercent < 100 {
 		a.rightMonitorPct = s.RightMonitorPercent
 	}

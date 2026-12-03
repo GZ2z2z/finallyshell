@@ -132,7 +132,13 @@ func (a *App) layoutNow(w, h float32) mainLayout {
 		m.centerMin = centerMinWidth
 	}
 	hasLeft, hasRight := m.hasLT || m.hasLB, m.hasRT || m.hasRB
+	// The column is drawn at least as wide as what is in it needs now,
+	// however it got narrower while the panel was away (mainWindow
+	// keeps that width too).
 	m.leftW, m.rightW = a.sideWidth, a.rightWidth
+	if hasRight {
+		m.rightW = max(m.rightW, m.rightMin)
+	}
 	if w > 0 {
 		m.leftW, m.rightW = fitWidths(w, hasLeft, hasRight, m.leftW, m.rightW, m.leftMin, m.rightMin, m.centerMin)
 	}
@@ -195,6 +201,7 @@ func fitPercent(pct, h float32, l splitLimits) float32 {
 // arrangement places them.
 func (a *App) mainWindow(c *ui.Context) {
 	a.mainW, a.mainH = c.Size()
+	a.widenRightColumn(c)
 	m := a.layoutNow(a.mainW, a.mainH)
 	withRight := func() { a.centerAndRight(c, &m) }
 	if !m.hasLT && !m.hasLB {
@@ -323,17 +330,23 @@ func (a *App) setLayout(l arrangement) {
 		return
 	}
 	a.layout = l
-	a.widenForPanel()
 	a.saveLayout()
 	a.redraw()
 }
 
-// widenForPanel widens the right column to the panel's least width when
-// the panel is in it: the column may have been dragged narrower while
-// only the monitor or the session list was there.
-func (a *App) widenForPanel() {
-	if column(a.layout[blockPanel]) == 1 {
-		a.rightWidth = max(a.rightWidth, panelColumnMinWidth)
+// widenRightColumn keeps the right column's width at least what the
+// blocks it shows need: the panel's least width once the panel is back
+// in it, however it comes back (shown again, restored from maximized,
+// its window closed, moved there) and however the column got narrower
+// while it was away (dragged with the panel hidden, maximized, in its
+// own window or elsewhere, or a settings file). The one rule for every
+// way; the width is saved once the frame rests, as a drag's.
+func (a *App) widenRightColumn(c *ui.Context) {
+	m := a.layoutNow(0, 0)
+	if (m.hasRT || m.hasRB) && a.rightWidth < m.rightMin {
+		a.rightWidth = m.rightMin
+		a.layoutDirty, a.layoutAt = true, c.Now()
+		c.After(layoutSaveDelay)
 	}
 }
 

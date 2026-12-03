@@ -2,8 +2,12 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
+	"finallyshell/internal/config"
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/ui"
@@ -352,4 +356,133 @@ func testAtLeastSize(t *testing.T, lang string) {
 			}
 		}
 	}
+}
+
+// The right column is never drawn narrower than the panel needs once
+// the panel is back in it, however the column got narrower while the
+// panel was away (hidden beside another block, maximized, in its own
+// window, or under the terminal) and however it comes back; a settings
+// file with too narrow a column is widened too. The saved width follows.
+func TestPanelBackIntoNarrowColumn(t *testing.T) {
+	shared := arrangement{slotLeftTop, slotRightTop, slotRightBottom} // the session list over the panel
+	// narrow drags the right column's divider as far right as it goes.
+	narrow := func(t *testing.T, a *App, tt *ui.Tester) {
+		t.Helper()
+		const y = 300
+		x, _ := handleNear(t, tt, winW-a.rightWidth+20, y, -0.5, 0, ui.CursorResizeEW)
+		tt.Press(x, y)
+		for i := float32(1); i <= 4; i++ {
+			tt.Move(x+2000*i/4, y)
+		}
+		tt.Release(x+2000, y)
+		tt.Frame()
+		if a.rightWidth != columnMinWidth {
+			t.Fatalf("width %v after the drag, want %v", a.rightWidth, columnMinWidth)
+		}
+	}
+	check := func(t *testing.T, a *App, tt *ui.Tester) {
+		t.Helper()
+		tt.Frame()
+		tt.Frame()
+		m := a.layoutNow(winW, winH)
+		if m.rightW < panelColumnMinWidth || a.rightWidth < panelColumnMinWidth {
+			t.Errorf("drawn %v, kept %v: narrower than the panel's %v", m.rightW, a.rightWidth, panelColumnMinWidth)
+		}
+		// As drawn: the column's divider is that far from the edge.
+		x, _ := handleNear(t, tt, winW-panelColumnMinWidth+20, 300, -0.5, 0, ui.CursorResizeEW)
+		if w := winW - x; w < panelColumnMinWidth-1 {
+			t.Errorf("the column is %v wide on screen", w)
+		}
+		tt.Advance(time.Second)
+		tt.Frame()
+		if w := config.LoadSettings().RightPanelWidth; w < panelColumnMinWidth {
+			t.Errorf("saved width %v", w)
+		}
+	}
+	hidden := func(t *testing.T, a *App, tt *ui.Tester) {
+		useArrangement(a, tt, shared)
+		a.setBottomPanelHidden(true)
+		tt.Frame()
+		narrow(t, a, tt)
+	}
+	cases := []struct {
+		name string
+		away func(t *testing.T, a *App, tt *ui.Tester)
+		back func(t *testing.T, a *App, tt *ui.Tester)
+	}{
+		{"shown by its button", hidden, func(t *testing.T, a *App, tt *ui.Tester) {
+			r, ok := tt.Access(locales.ShowPanel())
+			if !ok {
+				t.Fatal("no Show panel")
+			}
+			tt.ClickAt(center(r.Bounds))
+		}},
+		{"shown from the menu", hidden, func(t *testing.T, a *App, tt *ui.Tester) {
+			if err := tt.RightClick(locales.TabTransfers()); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.ChooseMenuItem(locales.ShowPanel()); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"shown by the shortcut", hidden, func(t *testing.T, a *App, tt *ui.Tester) {
+			k := a.shortcut(scBottomPanel)
+			tt.Key(k.Mods, k.Key)
+		}},
+		{"restored after maximize", func(t *testing.T, a *App, tt *ui.Tester) {
+			useArrangement(a, tt, shared)
+			if err := tt.Click(locales.MaximizePanel()); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			narrow(t, a, tt)
+		}, func(t *testing.T, a *App, tt *ui.Tester) {
+			if err := tt.Click(locales.RestorePanel()); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"its window closed", func(t *testing.T, a *App, tt *ui.Tester) {
+			useArrangement(a, tt, shared)
+			a.openPanelWindow(a.sessions[0], tabFiles)
+			tt.Frame()
+			narrow(t, a, tt)
+		}, func(t *testing.T, a *App, tt *ui.Tester) {
+			a.closeSession(a.panelRowOf(a.sessions[0]))
+		}},
+		{"moved in by a preset", func(t *testing.T, a *App, tt *ui.Tester) {
+			useArrangement(a, tt, arrangement{slotRightTop, slotLeftBottom, slotUnderTerminal})
+			narrow(t, a, tt)
+		}, func(t *testing.T, a *App, tt *ui.Tester) {
+			a.setLayout(arrangement{slotRightTop, slotLeftBottom, slotRightBottom})
+		}},
+		{"moved in by a drag", func(t *testing.T, a *App, tt *ui.Tester) {
+			useArrangement(a, tt, arrangement{slotLeftTop, slotRightTop, slotUnderTerminal})
+			narrow(t, a, tt)
+		}, func(t *testing.T, a *App, tt *ui.Tester) {
+			a.placeBlock(blockPanel, slotRightBottom)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a, _, tt := arrangeApp(t, defaultArrangement)
+			tc.away(t, a, tt)
+			tc.back(t, a, tt)
+			check(t, a, tt)
+		})
+	}
+	t.Run("settings file", func(t *testing.T) {
+		dir := t.TempDir()
+		t.Setenv("FINALLYSHELL_DIR", dir)
+		if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"monitorSlot":"leftTop","sessionListSlot":"rightTop","bottomPanelSlot":"rightBottom","rightPanelWidth":250}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		p := newFakePlatform(t)
+		a := New(p)
+		a.saveHosts = func(*config.Store) error { return nil }
+		demoSession(a, "web-1", "45.56.78.90")
+		a.active = 0
+		tt := ui.NewTester(a.View, winW, winH)
+		p.tt = tt
+		check(t, a, tt)
+	})
 }

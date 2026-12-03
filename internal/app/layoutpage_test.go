@@ -632,3 +632,73 @@ func TestLayoutScenes(t *testing.T) {
 		})
 	}
 }
+
+// widerFont is how much wider than this machine's fonts the checks
+// below allow text to be: CI's are wider, its CJK font most.
+const widerFont = 1.2
+
+// textWidthAt is the width of s in the theme's font at size.
+func textWidthAt(s string, size float32) float32 {
+	w, _ := ui.ShapeText(s, ui.Font{Family: lightTheme.Font, Size: size}, 0).Size()
+	return w
+}
+
+// The thumbnail's block names fit their blocks, with room for a font a
+// fifth wider, in every arrangement and both languages, at the options
+// window's default size; the full name is the block's tooltip and
+// accessible name.
+func TestLayoutThumbNamesFit(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, _, _, opt := layoutPageApp(t, lang)
+			for _, l := range reachableArrangements() {
+				a.setLayout(l)
+				opt.Frame()
+				for b := range blockCount {
+					r := groupRect(t, opt, blockName(b))
+					room := r.W - 2*thumbPadX - thumbGripSize - thumbGripGap
+					if need := textWidthAt(blockShortName(b), thumbNameSize) * widerFont; need > room {
+						t.Errorf("%v: %q needs %v of %v", l, blockShortName(b), need, room)
+					}
+					if !opt.HasText(blockShortName(b)) {
+						t.Errorf("%v: no %q", l, blockShortName(b))
+					}
+				}
+			}
+		})
+	}
+}
+
+// The four presets fit one row beside their label, with room for a font
+// a fifth wider, in both languages.
+func TestLayoutPresetsOneRow(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			_, _, _, opt := layoutPageApp(t, lang)
+			label, ok := opt.Find(locales.LayoutPresets())
+			restore, ok2 := opt.AccessByRole(ui.RoleButton, locales.LayoutRestoreDefaults())
+			if !ok || !ok2 {
+				t.Fatal("no presets label or Restore defaults")
+			}
+			room := restore.Bounds.X + restore.Bounds.W - label.X
+			need := label.W*widerFont + 4
+			var y float32
+			for i, p := range layoutPresets {
+				r, ok := opt.AccessByRole(ui.RoleToggleButton, p.name())
+				if !ok {
+					t.Fatalf("no preset %q", p.name())
+				}
+				if i == 0 {
+					y = r.Bounds.Y
+				} else if r.Bounds.Y != y {
+					t.Errorf("%q on another row", p.name())
+				}
+				w := textWidthAt(p.name(), layoutPresetSize)
+				need += 6 + r.Bounds.W + w*(widerFont-1)
+			}
+			if need > room {
+				t.Errorf("the presets need %v of %v with a wider font", need, room)
+			}
+		})
+	}
+}

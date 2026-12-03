@@ -9126,6 +9126,36 @@ func (msgs Messages) LayoutBlockPanel() string {
 	return Catalog.Format(msgs.locale, "layoutBlockPanel", nil)
 }
 
+// LayoutBlockMonitorShort says "Monitor"
+// in the language the app shows.
+func LayoutBlockMonitorShort() string { return In(i18n.Locale()).LayoutBlockMonitorShort() }
+
+// LayoutBlockMonitorShort says "Monitor"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockMonitorShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockMonitorShort", nil)
+}
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language the app shows.
+func LayoutBlockSessionsShort() string { return In(i18n.Locale()).LayoutBlockSessionsShort() }
+
+// LayoutBlockSessionsShort says "Sessions"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockSessionsShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockSessionsShort", nil)
+}
+
+// LayoutBlockPanelShort says "Panel"
+// in the language the app shows.
+func LayoutBlockPanelShort() string { return In(i18n.Locale()).LayoutBlockPanelShort() }
+
+// LayoutBlockPanelShort says "Panel"
+// in the language of msgs.
+func (msgs Messages) LayoutBlockPanelShort() string {
+	return Catalog.Format(msgs.locale, "layoutBlockPanelShort", nil)
+}
+
 // LayoutBlockMonitorInline says "the server monitor"
 // in the language the app shows.
 func LayoutBlockMonitorInline() string { return In(i18n.Locale()).LayoutBlockMonitorInline() }
@@ -9246,41 +9276,41 @@ func (msgs Messages) LayoutPresets() string {
 	return Catalog.Format(msgs.locale, "layoutPresets", nil)
 }
 
-// LayoutPresetDefault says "FinalShell default"
+// LayoutPresetDefault says "Default"
 // in the language the app shows.
 func LayoutPresetDefault() string { return In(i18n.Locale()).LayoutPresetDefault() }
 
-// LayoutPresetDefault says "FinalShell default"
+// LayoutPresetDefault says "Default"
 // in the language of msgs.
 func (msgs Messages) LayoutPresetDefault() string {
 	return Catalog.Format(msgs.locale, "layoutPresetDefault", nil)
 }
 
-// LayoutPresetSessionsTop says "Session list on top"
+// LayoutPresetSessionsTop says "Sessions on top"
 // in the language the app shows.
 func LayoutPresetSessionsTop() string { return In(i18n.Locale()).LayoutPresetSessionsTop() }
 
-// LayoutPresetSessionsTop says "Session list on top"
+// LayoutPresetSessionsTop says "Sessions on top"
 // in the language of msgs.
 func (msgs Messages) LayoutPresetSessionsTop() string {
 	return Catalog.Format(msgs.locale, "layoutPresetSessionsTop", nil)
 }
 
-// LayoutPresetPanelRight says "Panel on the right"
+// LayoutPresetPanelRight says "Panel right"
 // in the language the app shows.
 func LayoutPresetPanelRight() string { return In(i18n.Locale()).LayoutPresetPanelRight() }
 
-// LayoutPresetPanelRight says "Panel on the right"
+// LayoutPresetPanelRight says "Panel right"
 // in the language of msgs.
 func (msgs Messages) LayoutPresetPanelRight() string {
 	return Catalog.Format(msgs.locale, "layoutPresetPanelRight", nil)
 }
 
-// LayoutPresetMonitorRight says "Monitor on the right"
+// LayoutPresetMonitorRight says "Monitor right"
 // in the language the app shows.
 func LayoutPresetMonitorRight() string { return In(i18n.Locale()).LayoutPresetMonitorRight() }
 
-// LayoutPresetMonitorRight says "Monitor on the right"
+// LayoutPresetMonitorRight says "Monitor right"
 // in the language of msgs.
 func (msgs Messages) LayoutPresetMonitorRight() string {
 	return Catalog.Format(msgs.locale, "layoutPresetMonitorRight", nil)

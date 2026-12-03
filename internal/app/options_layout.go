@@ -164,10 +164,10 @@ func (a *App) thumbGeometryFor(l arrangement, dragging bool) thumbGeometry {
 	k := min(thumbWidth/ww, thumbHeight/wh)
 	g := thumbGeometry{w: ww * k, h: wh * k}
 	if hasLeft {
-		g.left = max(left*k, 64)
+		g.left = max(left*k, thumbColumnMin)
 	}
 	if hasRight {
-		g.right = max(right*k, 64)
+		g.right = max(right*k, thumbColumnMin)
 	}
 	top := func(s config.Slot) block { b, _ := l.at(s); return b }
 	g.leftPct = fitPercent(a.monitorPct, wh, splitLimits{first: blockMinHeight(top(slotLeftTop)), second: blockMinHeight(top(slotLeftBottom))})
@@ -302,6 +302,29 @@ func (a *App) thumbCell(c *ui.Context, l arrangement, s config.Slot, size func(e
 // terminal.
 func dimColor() ui.Color { return ui.RGB(120, 120, 120).Alpha(0.45) }
 
+// The thumbnail's columns are at least thumbColumnMin wide, whatever the
+// window's proportions, so that a block's short name, after its padding
+// and grip, fits with room to spare for a wider font.
+const (
+	thumbColumnMin float32 = 84
+	thumbPadX      float32 = 4
+	thumbGripSize  float32 = 10
+	thumbGripGap   float32 = 2
+	thumbNameSize  float32 = 11.5
+)
+
+// blockShortName is the name of b in the thumbnail, where a column is
+// narrow: the full name is its tooltip and accessible name.
+func blockShortName(b block) string {
+	switch b {
+	case blockMonitor:
+		return locales.LayoutBlockMonitorShort()
+	case blockSessions:
+		return locales.LayoutBlockSessionsShort()
+	}
+	return locales.LayoutBlockPanelShort()
+}
+
 // thumbBlock is b drawn schematically, the source of its drag: a grip
 // and its name, and lines that suggest what it shows.
 func (a *App) thumbBlock(c *ui.Context, b block) {
@@ -310,8 +333,8 @@ func (a *App) thumbBlock(c *ui.Context, b block) {
 	if b == blockPanel {
 		bg = theme.Background
 	}
-	el := ui.Column(c).Fill().MinHeight(0).Padding(5, 6).Gap(4).Background(bg).Clip().
-		Cursor(ui.CursorGrab).Drag(layoutDrag{b}).Role(ui.RoleGroup).Label(blockName(b))
+	el := ui.Column(c).Fill().MinHeight(0).Padding(5, thumbPadX).Gap(4).Background(bg).Clip().
+		Cursor(ui.CursorGrab).Drag(layoutDrag{b}).Role(ui.RoleGroup).Label(blockName(b)).Tooltip(blockName(b))
 	if el.Dragging() {
 		st.seenDragging, st.seenDrag = true, b
 		// Its copy follows the pointer lifted, as the place it left
@@ -319,9 +342,9 @@ func (a *App) thumbBlock(c *ui.Context, b block) {
 		el.Rotate(-2).Shadow(0, 4, 14, 0, ui.RGB(0, 0, 0).Alpha(0.25)).Border(1, theme.Accent)
 	}
 	el.Children(func() {
-		ui.Row(c).Gap(3).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, icons.Get("grip-vertical")).FontSize(12).TextColor(theme.TextMuted)
-			ui.Text(c, blockName(b)).FontSize(12).SingleLine()
+		ui.Row(c).Gap(thumbGripGap).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icons.Get("grip-vertical")).FontSize(thumbGripSize).Width(thumbGripSize).Shrink(0).TextColor(theme.TextMuted)
+			ui.Text(c, blockShortName(b)).FontSize(thumbNameSize).SingleLine()
 		})
 		bar := func(w float32, color ui.Color, h float32) {
 			ui.Row(c).FillWidth().Height(h).Radius(h / 2).Background(theme.TextMuted.Alpha(0.15)).Children(func() {
@@ -384,6 +407,9 @@ func (a *App) thumbTerminal(c *ui.Context) {
 // of a row, which lines the selects up.
 const layoutLabelWidth = 96
 
+// layoutPresetSize is the presets' font size.
+const layoutPresetSize float32 = 12.5
+
 // layoutSelects are the selects of the blocks' places, each listing the
 // places its block may take; choosing a taken one moves the block there
 // as a drop does.
@@ -432,7 +458,7 @@ func (a *App) layoutPresetRow(c *ui.Context) {
 				b.Border(1, theme.Accent).Background(theme.Accent.Alpha(0.08))
 			}
 			b.Children(func() {
-				t := ui.Text(c, p.name()).FontSize(12.5).SingleLine()
+				t := ui.Text(c, p.name()).FontSize(layoutPresetSize).SingleLine()
 				if on {
 					t.TextColor(theme.Accent)
 				}

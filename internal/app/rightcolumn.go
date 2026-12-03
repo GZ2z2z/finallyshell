@@ -12,8 +12,8 @@ import (
 // rightMonitorPct. Its width, rightPanelWidth, is kept from the window's
 // right edge: a wider window gives the room to the terminal. It is the
 // same width whichever blocks are in it, at least 410 DIPs while the
-// panel is (180 otherwise): it widens to that as the panel comes in, if
-// it was dragged narrower without it.
+// panel is shown there (180 otherwise): it widens to that as the panel
+// comes back, if it was dragged narrower without it (widenRightColumn).
 //
 // Hidden on the right (panelhide.go), the panel goes away. Alone in the
 // column, it takes the column with it, and a thin strip at the

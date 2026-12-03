@@ -2304,7 +2304,9 @@ itself.
 
 - A thumbnail of the main window, with the proportions of the window as
   it was last drawn and its columns at their widths; the blocks are
-  drawn schematically, with a grip and their name, and the terminal dark,
+  drawn schematically, with a grip and a short name ("Monitor",
+  "Sessions", "Panel"; the full name is the tooltip and what screen
+  readers say), and the terminal dark,
   with a lock and "Fixed". Drag a block onto another place and the main
   window follows at once. While a block is dragged, both columns and the
   place under the terminal show, an empty column included: the places it
@@ -2316,8 +2318,8 @@ itself.
   the drag up.
 - A "Position" select per block, listing only the places it may take,
   for the keyboard and screen readers.
-- Presets: "FinalShell default", "Session list on top", "Panel on the
-  right" and "Monitor on the right". The one that looks like the window
+- Presets: "Default" (FinalShell's), "Sessions on top", "Panel right"
+  and "Monitor right". The one that looks like the window
   shows as pressed; none does after another arrangement. Presets change
   places only, not sizes.
 - "Restore defaults" puts the blocks back in FinalShell's places and the
