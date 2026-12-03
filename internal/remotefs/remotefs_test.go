@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -63,13 +64,12 @@ func TestUploadDownloadDirectory(t *testing.T) {
 	writeFile(t, filepath.Join(local, "site", "assets", "app.bin"), big)
 	os.MkdirAll(filepath.Join(local, "site", "empty"), 0o755)
 
-	size, err := LocalSize(filepath.Join(local, "site"))
-	if err != nil || size != int64(len(big))+11 {
-		t.Fatalf("local size %d %v", size, err)
-	}
-	var last int64
-	if err := Upload(context.Background(), c, filepath.Join(local, "site"), remote, func(n int64) { last = n }); err != nil {
+	var size, last int64
+	if err := Upload(context.Background(), c, filepath.Join(local, "site"), remote, func(n int64) { size = n }, func(n int64) { last = n }); err != nil {
 		t.Fatal(err)
+	}
+	if size != int64(len(big))+11 {
+		t.Errorf("local size %d", size)
 	}
 	if last != size {
 		t.Errorf("upload progress ended at %d of %d", last, size)
@@ -114,13 +114,36 @@ func TestUploadDownloadDirectory(t *testing.T) {
 	}
 }
 
+func TestUploadReportsSourceRemovedMidTransfer(t *testing.T) {
+	c := newTestClient(t)
+	local, remote := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(local, "first.txt"), []byte("first"))
+	missing := filepath.Join(local, "nested", "missing.txt")
+	writeFile(t, missing, []byte("second"))
+	removed := false
+	var removeErr error
+	err := Upload(context.Background(), c, local, remote, nil, func(done int64) {
+		if done != 0 && !removed {
+			removed = true
+			removeErr = os.Remove(missing)
+		}
+	})
+	if removeErr != nil {
+		t.Fatal(removeErr)
+	}
+	var pathErr *os.PathError
+	if !errors.Is(err, os.ErrNotExist) || !errors.As(err, &pathErr) || pathErr.Path != missing {
+		t.Fatalf("upload reported %v, want missing source %s", err, missing)
+	}
+}
+
 func TestCancel(t *testing.T) {
 	c := newTestClient(t)
 	local, remote := t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(local, "big.bin"), randomBytes(8<<20))
 
 	ctx, cancel := context.WithCancel(context.Background())
-	err := Upload(ctx, c, filepath.Join(local, "big.bin"), remote, func(n int64) {
+	err := Upload(ctx, c, filepath.Join(local, "big.bin"), remote, nil, func(n int64) {
 		if n > 1<<20 {
 			cancel()
 		}

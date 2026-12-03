@@ -36,11 +36,15 @@ func (a *App) panelDialogs(c *ui.Context) {
 			a.closeFileDialog(d)
 		}
 	}
-	if q := a.replace; q != nil && a.dialogHere(q.sess) {
-		open := true
-		ui.Modal(c, &open, func() { a.replaceView(c, q) })
-		if !open {
+	if q := a.replace; q != nil {
+		if q.sess.sftp == nil {
 			a.declineReplace(q)
+		} else if a.dialogHere(q.sess) {
+			open := true
+			ui.Modal(c, &open, func() { a.replaceView(c, q) })
+			if !open {
+				a.declineReplace(q)
+			}
 		}
 	}
 	a.moveReportDialog(c)
@@ -134,11 +138,19 @@ func (a *App) replaceView(c *ui.Context, q *replaceQuestion) {
 	})
 }
 
+func (a *App) askReplace(q *replaceQuestion) {
+	if a.replace != nil {
+		a.declineReplace(a.replace)
+	}
+	a.replace = q
+}
+
 // declineReplace closes the question q without replacing anything.
 func (a *App) declineReplace(q *replaceQuestion) {
-	if a.replace == q {
-		a.replace = nil
+	if a.replace != q {
+		return
 	}
+	a.replace = nil
 	if q.no != nil {
 		q.no()
 	}

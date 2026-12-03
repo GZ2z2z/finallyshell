@@ -13,6 +13,7 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -289,6 +290,10 @@ func (p *platform) TempDir() string {
 	return filepath.Join(dir, "opened")
 }
 
+func (p *platform) WriteClipboardData(data transfer.Data) error {
+	return mygo.Clipboard.Write(data)
+}
+
 // SetFullScreen and IsFullScreen put the main window of kind in the
 // system's full screen, for the app's (internal/app/fullscreen.go).
 func (p *platform) SetFullScreen(kind app.WindowKind, on bool) {
@@ -338,6 +343,7 @@ func main() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
+	app.CleanClipboardCopies()
 	settings := config.LoadSettings()
 	if lang := settings.Language; lang != "" {
 		mygo.App.SetLocale(lang)

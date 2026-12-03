@@ -135,29 +135,16 @@ func LocalExisting(dir string, names []string) []string {
 	return found
 }
 
-// LocalSize is the number of bytes of the files in p, a file or a
-// directory. Links to directories are not followed, as Upload skips them.
-func LocalSize(p string) (int64, error) {
-	var total int64
-	err := filepath.WalkDir(p, func(name string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		fi, err := os.Stat(name)
-		if err == nil && fi.Mode().IsRegular() {
-			total += fi.Size()
-		}
-		return nil
-	})
-	return total, err
-}
-
 // RemoteSize is the number of bytes of the files in p, a file or a
 // directory, as Download would fetch them.
 func RemoteSize(c *sftp.Client, p string) (int64, error) {
+	return remoteSize(context.Background(), c, p)
+}
+
+func remoteSize(ctx context.Context, c *sftp.Client, p string) (int64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	fi, err := c.Stat(p)
 	if err != nil {
 		return 0, err
@@ -166,22 +153,26 @@ func RemoteSize(c *sftp.Client, p string) (int64, error) {
 		return fi.Size(), nil
 	}
 	var total int64
-	err = walkRemote(c, p, func(_ string, fi fs.FileInfo) error {
-		total += fi.Size()
+	err = walkRemote(ctx, c, p, func(_ string, fi fs.FileInfo) error {
+		if fi.Mode().IsRegular() {
+			total += fi.Size()
+		}
 		return nil
 	})
 	return total, err
 }
 
-// walkRemote calls file for each regular file under the directory dir,
-// with its path. Links to directories are not followed, which keeps a
-// link to a parent from looping.
-func walkRemote(c *sftp.Client, dir string, file func(p string, fi fs.FileInfo) error) error {
-	infos, err := c.ReadDir(dir)
+// walkRemote visits directories before their children and visits regular
+// files. Links to directories are skipped to avoid recursion cycles.
+func walkRemote(ctx context.Context, c *sftp.Client, dir string, visit func(p string, fi fs.FileInfo) error) error {
+	infos, err := c.ReadDirContext(ctx, dir)
 	if err != nil {
 		return err
 	}
 	for _, fi := range infos {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		p := path.Join(dir, fi.Name())
 		if fi.Mode()&fs.ModeSymlink != 0 {
 			target, err := c.Stat(p)
@@ -192,11 +183,14 @@ func walkRemote(c *sftp.Client, dir string, file func(p string, fi fs.FileInfo) 
 		}
 		switch {
 		case fi.IsDir():
-			if err := walkRemote(c, p, file); err != nil {
+			if err := visit(p, fi); err != nil {
+				return err
+			}
+			if err := walkRemote(ctx, c, p, visit); err != nil {
 				return err
 			}
 		case fi.Mode().IsRegular():
-			if err := file(p, fi); err != nil {
+			if err := visit(p, fi); err != nil {
 				return err
 			}
 		}
@@ -260,18 +254,52 @@ func (w *countingWriter) Write(p []byte) (int, error) {
 
 // Upload copies the local file or directory src into the remote directory
 // dstDir, as dstDir/<name of src>, replacing files that are there.
-func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, progress Progress) error {
-	var done int64
-	cnt := &counter{ctx: ctx, done: &done, progress: progress}
-	fi, err := os.Stat(src)
+func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, measured func(int64), progress Progress) error {
+	entries, total, err := planUpload(ctx, src, path.Join(dstDir, filepath.Base(src)))
 	if err != nil {
 		return err
 	}
-	dst := path.Join(dstDir, filepath.Base(src))
-	if !fi.IsDir() {
-		return uploadFile(c, src, dst, fi, cnt)
+	if measured != nil {
+		measured(total)
 	}
-	return filepath.WalkDir(src, func(name string, d fs.DirEntry, err error) error {
+	var done int64
+	cnt := &counter{ctx: ctx, done: &done, progress: progress}
+	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.info.IsDir() {
+			if _, err = os.Stat(entry.src); err == nil {
+				err = c.MkdirAll(entry.dst)
+			}
+		} else {
+			err = uploadFile(c, entry.src, entry.dst, entry.info, cnt)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type uploadEntry struct {
+	src, dst string
+	info     fs.FileInfo
+}
+
+// planUpload measures the same entries Upload will send. The upload can
+// then report a missing source even in a directory it has yet to reach.
+func planUpload(ctx context.Context, src, dst string) ([]uploadEntry, int64, error) {
+	fi, err := os.Stat(src)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !fi.IsDir() {
+		return []uploadEntry{{src, dst, fi}}, fi.Size(), nil
+	}
+	var entries []uploadEntry
+	var total int64
+	err = filepath.WalkDir(src, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -282,16 +310,24 @@ func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, progress Pr
 		if err != nil {
 			return err
 		}
-		target := path.Join(dst, filepath.ToSlash(rel))
-		if d.IsDir() {
-			return c.MkdirAll(target)
-		}
 		fi, err := os.Stat(name)
-		if err != nil || !fi.Mode().IsRegular() {
-			return nil // a broken link, a device, a link to a directory
+		if err != nil {
+			if d.Type()&fs.ModeSymlink != 0 {
+				if _, linkErr := os.Lstat(name); linkErr == nil {
+					return nil // a link whose target cannot be opened
+				}
+			}
+			return err
 		}
-		return uploadFile(c, name, target, fi, cnt)
+		if fi.Mode().IsRegular() {
+			total += fi.Size()
+		} else if !d.IsDir() {
+			return nil // a device or a link to a directory
+		}
+		entries = append(entries, uploadEntry{name, path.Join(dst, filepath.ToSlash(rel)), fi})
+		return nil
 	})
+	return entries, total, err
 }
 
 func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (err error) {
@@ -331,12 +367,15 @@ func Download(ctx context.Context, c *sftp.Client, src, dstDir string, progress 
 	}
 	dst := filepath.Join(dstDir, path.Base(src))
 	if !fi.IsDir() {
-		return dst, downloadFile(c, src, dst, fi, cnt)
+		return dst, downloadFile(c, src, dst, fi, cnt, os.O_TRUNC)
 	}
 	if err := os.MkdirAll(dst, 0o755); err != nil {
 		return dst, err
 	}
-	return dst, walkRemote(c, src, func(p string, fi fs.FileInfo) error {
+	return dst, walkRemote(context.Background(), c, src, func(p string, fi fs.FileInfo) error {
+		if fi.IsDir() {
+			return nil
+		}
 		rel := strings.TrimPrefix(p, strings.TrimSuffix(src, "/")+"/")
 		target := filepath.Join(dst, filepath.FromSlash(rel))
 		if !isInside(dst, target) {
@@ -345,7 +384,7 @@ func Download(ctx context.Context, c *sftp.Client, src, dstDir string, progress 
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
-		return downloadFile(c, p, target, fi, cnt)
+		return downloadFile(c, p, target, fi, cnt, os.O_TRUNC)
 	})
 }
 
@@ -356,13 +395,13 @@ func isInside(dir, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 
-func downloadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (err error) {
+func downloadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter, flags int) (err error) {
 	in, err := c.Open(src)
 	if err != nil {
 		return fmt.Errorf("%s: %w", src, err)
 	}
 	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|flags, 0o644)
 	if err != nil {
 		return err
 	}

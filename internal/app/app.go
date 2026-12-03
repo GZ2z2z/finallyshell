@@ -16,6 +16,7 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -71,6 +72,7 @@ type Platform interface {
 	// TempDir is a folder of the app's for the copies of remote files it
 	// opens with other apps.
 	TempDir() string
+	WriteClipboardData(transfer.Data) error
 	// SetLocale shows the language of tag, or the system's for "".
 	SetLocale(tag string)
 	// Languages are the languages the app is written in.
@@ -536,6 +538,9 @@ func (a *App) closeRow(s *Session) {
 	if i < 0 {
 		return
 	}
+	if q := a.replace; q != nil && q.sess == s {
+		a.declineReplace(q)
+	}
 	a.transfers.cancelSession(s)
 	s.disconnect()
 	a.sessions = slices.Delete(a.sessions, i, i+1)
@@ -560,6 +565,9 @@ func (a *App) CloseAll() {
 		a.saveLayout()
 	}
 	a.saveCmdText()
+	if a.replace != nil {
+		a.declineReplace(a.replace)
+	}
 	for _, s := range a.everySession() {
 		if s.isPanelTab() {
 			continue // its session's
@@ -567,6 +575,7 @@ func (a *App) CloseAll() {
 		a.transfers.cancelSession(s)
 		s.disconnect()
 	}
+	a.closeClipboardCopies()
 }
 
 // moveSessions moves the rows dragged before the row to, as the list
