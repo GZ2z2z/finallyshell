@@ -163,7 +163,7 @@ func (a *App) connect(s *Session, secret string) {
 				return // closed, or another attempt took over
 			}
 			s.status, s.err = statusFailed, err
-			a.loginFailed(s, err)
+			a.inWindowOf(s, func() { a.loginFailed(s, err) })
 		})
 	}
 	go func() {
@@ -246,7 +246,7 @@ func (a *App) connect(s *Session, secret string) {
 			}
 			s.panes.refocus = true
 			if refused != nil {
-				a.notify(paneError(refused))
+				a.inWindowOf(s, func() { a.notify(paneError(refused)) })
 			}
 			s.status, s.err = statusConnected, nil
 			s.files.loading, s.files.err = true, nil
@@ -404,7 +404,7 @@ func (a *App) terminalOptions(h *config.Host) terminal.Options {
 // terminal can change as it runs; the rest apply as sessions connect.
 func (a *App) applyTerminalSettings() {
 	look := a.loadAppearance()
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		for _, p := range s.panes.panes() {
 			if p.term != nil {
 				a.applyMouse(p.term)

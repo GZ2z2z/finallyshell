@@ -261,7 +261,7 @@ func (a *App) sessionPanel(c *ui.Context) {
 // tabs and panel rows left out.
 func (a *App) sessionCount() int {
 	n := 0
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if !s.isNewTab() {
 			n++
 		}

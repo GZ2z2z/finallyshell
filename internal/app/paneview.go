@@ -77,10 +77,10 @@ func (a *App) splitPane(s *Session, dir splitDir) {
 // reconnected meanwhile does not take it.
 func (a *App) paneOpened(s *Session, at, p *pane, dir splitDir, client *ssh.Client, spec shellSpec, term *terminal.Terminal, conn *paneConn, err error) {
 	if err != nil {
-		a.notify(paneError(err))
+		a.inWindowOf(s, func() { a.notify(paneError(err)) })
 		return
 	}
-	if !slices.Contains(a.sessions, s) || s.status != statusConnected || s.client != client || s.pane() == nil {
+	if !a.isOpen(s) || s.status != statusConnected || s.client != client || s.pane() == nil {
 		term.Close()
 		return
 	}
@@ -149,7 +149,7 @@ func (p *pane) end() {
 // as with a single terminal.
 func (a *App) paneExited(s *Session, p *pane) {
 	t := p.term
-	if t == nil || !s.panes.has(p) || !slices.Contains(a.sessions, s) || s.status != statusConnected {
+	if t == nil || !s.panes.has(p) || !a.isOpen(s) || s.status != statusConnected {
 		return // ended by the app, or the session is down already
 	}
 	select {

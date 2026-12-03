@@ -433,6 +433,7 @@ internal/
     secrets.go       remembering passwords: credential store keys, the background read/write queue, "Remember password", the password prompt, passwords on permanent delete and duplicate
     closing.go       what closing the main window and quitting do: hiding to the tray, asking first
     windows.go       child windows: opening, focusing and closing by kind, redrawing every window
+    mainwin.go       the state of one main window (mainWin: its sessions, the row selected, the left panel's page, the bottom panel's tab, its dialogs), which App embeds for the window in use: a.in(w, fn), inWindowOf(s, fn), everySession, isOpen
     format.go        formatting sizes, speeds and latency
 ```
 
@@ -495,6 +496,15 @@ How child windows work:
   about unsaved changes); the app closing a window itself does not ask.
   `Closed` is called after the window has closed. When the title changes
   (the editor switches tabs), call `Platform.RetitleWindow`.
+- The state of a main window is a `mainWin` (`mainwin.go`), and `App` embeds
+  the one in use: `a.sessions`, `a.active`, `a.bottomTab` and the rest are
+  those of the window whose view is being built (`viewOf`), and outside a
+  view the first window's. The app has one main window for now; the split
+  is there for more. Code that is not a main window's view and changes
+  what a window shows for a session, as what a goroutine posts, runs with
+  `a.inWindowOf(s, fn)`; what means every session goes over
+  `a.everySession()`, and "is it still open" is `a.isOpen(s)`, never
+  `slices.Contains(a.sessions, s)`.
 - All windows share one `App`, and all run on the UI thread. A window is
   redrawn only after its own input. After changing state that other
   windows also show (saved hosts, settings), call `a.redraw()` to redraw
