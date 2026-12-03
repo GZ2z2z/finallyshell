@@ -46,6 +46,18 @@ func (a *App) in(w *mainWin, fn func()) {
 	fn()
 }
 
+// resumeIn is fn for later, as once a read from the credential store
+// answers, run with the main window w in use, where what it opens goes.
+// It does nothing once w has closed: a session opened in a window that
+// is gone would connect where nothing shows it and nothing closes it.
+func (a *App) resumeIn(w *mainWin, fn func()) func() {
+	return func() {
+		if slices.Contains(a.wins, w) {
+			a.in(w, fn)
+		}
+	}
+}
+
 // winOf is the window whose list has the row s, a session, a new tab or a
 // panel row: nil when s is closed.
 func (a *App) winOf(s *Session) *mainWin {

@@ -258,8 +258,7 @@ func (a *App) readChainSecrets(h *config.Host, then func()) bool {
 		}
 	}
 	// then goes on in the window that asked, as it opens a session there.
-	w, do := a.mainWin, then
-	then = func() { a.in(w, do) }
+	then = a.resumeIn(a.mainWin, then)
 	for i, n := range needs {
 		// The reads answer in order: the last one's then runs last.
 		if i == len(needs)-1 {
