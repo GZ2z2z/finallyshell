@@ -604,7 +604,8 @@ passphrase is given).
 if it has one. Connections refer to a key by its ID, so both apply at
 once to every connection using it; replacing the content also gives
 those connections the new fingerprint, which their copies on other
-devices follow.
+devices follow. When the change cannot be saved, the dialog stays open
+with the error, and a replaced key gets its old content back.
 
 **Delete** asks first. When connections use the key, the question says
 how many and names them, as they will not be able to log in; it then
@@ -623,8 +624,9 @@ hosts are saved connections too, and choose their key the same way.
 A connection whose key this computer does not have, because it was
 deleted or because the connection came by sync from another computer,
 says so: the select shows "Key not found" in red, with "This computer
-does not have this key (SHA256:…)" under it, and OK asks to choose
-another rather than change it silently. Connecting fails at once with
+does not have this key (SHA256:…)" under it. It is a warning: OK still
+saves the rest of the connection, and keeps its key as it was unless
+another key or "Key file" is chosen. Connecting fails at once with
 "This computer does not have the private key of “name”", without asking
 for anything. Importing a key with the same fingerprint, here or on
 that computer, makes the connection work again without editing it.

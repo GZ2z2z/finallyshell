@@ -282,46 +282,82 @@ func (a *App) submitKeyDialog(d *keyDialog) {
 
 // storeKeyFromDialog writes the key checked into the store, as a new key
 // or over the one edited, then keys.json, and, for one edited, the
-// fingerprint of the hosts that use it.
+// fingerprint of the hosts that use it, in hosts.json. A failure leaves
+// the store and keys.json as they were: a new key is deleted from the
+// store, an edited one gets its old content back. The operation goes on
+// whether or not d is still open; only the dialog that started it is
+// changed or closed, and errors with it closed show in the key manager.
 func (a *App) storeKeyFromDialog(d *keyDialog, name string, info sshx.KeyInfo, s keystore.Secret) {
 	id := config.NewKeyID()
 	if d.edit != nil {
 		id = d.edit.ID
 	}
-	a.putKey(id, s, func(err error) {
-		d.busy = false
+	open := func() bool { return a.keyUI.dlg == d }
+	fail := func(msg func() string) {
+		if open() {
+			d.saveErr = msg
+		} else {
+			a.keyUI.err = msg
+		}
+		a.redraw()
+	}
+	a.replaceKeySecret(id, s, d.edit != nil, func(old *keystore.Secret, err error) {
+		if open() {
+			d.busy = false
+		}
 		if err != nil {
-			d.saveErr = func() string { return locales.ErrStoreKey(storeName(), err.Error()) }
+			fail(func() string { return locales.ErrStoreKey(storeName(), err.Error()) })
 			return
 		}
-		before := a.keys.Clone()
 		var users []*config.Host
 		k := a.keys.Key(id)
+		var was config.SSHKey
 		if k == nil {
 			k = &config.SSHKey{ID: id, CreatedAt: time.Now()}
 			a.keys.Keys = append(a.keys.Keys, k)
 		} else {
+			was = *k
 			users = a.keyUsers(k)
 		}
 		k.Name, k.Type, k.Bits, k.Fingerprint, k.Encrypted = name, info.Type, info.Bits, info.Fingerprint, info.Encrypted
 		if err := a.saveKeyRing(); err != nil {
-			a.keys = before
-			if d.edit == nil { // the new key is not listed: not kept either
+			// keys.json as it was, and the store with it.
+			if was.ID == "" {
+				a.keys.Remove(id)
 				a.deleteKeySecret(id, func(error) {})
+				fail(func() string { return locales.ErrSaveFailed(err.Error()) })
+				return
 			}
-			d.saveErr = func() string { return locales.ErrSaveFailed(err.Error()) }
+			*k = was
+			a.restoreKeySecret(id, old, func(rerr error) {
+				if rerr != nil {
+					fail(func() string { return locales.ErrKeyRollback(err.Error(), rerr.Error()) })
+					return
+				}
+				fail(func() string { return locales.ErrSaveFailed(err.Error()) })
+			})
 			return
 		}
+		if old != nil {
+			old.Wipe()
+		}
+		a.keyUI.sel = id
 		// The hosts that use the key replaced follow it: by its ID here,
-		// by its new fingerprint on the devices they sync to.
+		// by its new fingerprint on the devices they sync to. As the
+		// editor does, a failed save keeps them changed in memory and
+		// says so, keeping the dialog open; Save again saves them.
 		if len(users) > 0 {
 			for _, h := range users {
 				h.KeyID, h.KeyFingerprint = k.ID, k.Fingerprint
 			}
-			a.saveHosts(a.hosts)
+			if err := a.saveHosts(a.hosts); err != nil {
+				fail(func() string { return locales.ErrSaveFailed(err.Error()) })
+				return
+			}
 		}
-		a.keyUI.sel = id
-		a.closeWindow(WindowKeyDialog)
+		if open() {
+			a.closeWindow(WindowKeyDialog)
+		}
 		a.redraw()
 	})
 }

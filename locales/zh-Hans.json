@@ -656,6 +656,7 @@
   "errKeyNameRequired": "请填写名称",
   "errKeyNameTaken": "已经有一把叫“{name}”的密钥",
   "errStoreKey": "无法把私钥保存到凭据存储（{store}）：{error}",
+  "errKeyRollback": "保存失败：{error}。把密钥原来的内容放回凭据存储也失败了：{rollback}",
   "errKeyGone": "这把密钥已被删除",
   "importFrom": "导入来源",
   "importSourceFinalShell": "FinalShell",

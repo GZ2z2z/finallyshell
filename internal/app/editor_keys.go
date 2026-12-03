@@ -76,7 +76,7 @@ func (a *App) refreshKeyChoice(ed *connEditor) {
 // saveKeyChoice saves the editor's key into h, which it saves: the key's
 // ID and fingerprint, none for a key file or another way to log in. The
 // host's own key, chosen as it was, keeps the reference it had, which
-// may be another device's ID.
+// may be another device's ID; so does a key this computer does not have.
 func (a *App) saveKeyChoice(h *config.Host, ed *connEditor) {
 	if h.Auth != config.AuthKey || ed.key.file() {
 		h.KeyID, h.KeyFingerprint = "", ""
@@ -89,13 +89,17 @@ func (a *App) saveKeyChoice(h *config.Host, ed *connEditor) {
 	h.KeyID, h.KeyFingerprint = k.ID, k.Fingerprint
 }
 
-// keySelectField is the Key row: the select, and what it means.
-func (a *App) keySelectField(c *ui.Context, ed *connEditor, errs map[editorField]string) {
+// keySelectField is the Key row: the select, and what it means. A key
+// this computer does not have is a warning, not an error that keeps OK
+// from saving: on a device the host was synced to, the rest of the host
+// can still be edited, and saving keeps its reference (saveKeyChoice).
+func (a *App) keySelectField(c *ui.Context, ed *connEditor) {
 	a.refreshKeyChoice(ed)
-	f := ui.Field(c, locales.FieldKey(), func() { a.keySelect(c, ed) }).Error(errs[fieldKey])
-	if errs[fieldKey] == "" && ed.key.missing {
+	f := ui.Field(c, locales.FieldKey(), func() { a.keySelect(c, ed) })
+	switch {
+	case ed.key.missing:
 		f.Error(locales.ErrKeyNotHereEditor(shortFingerprint(ed.key.fingerprint)))
-	} else if errs[fieldKey] == "" && !ed.key.file() {
+	case !ed.key.file():
 		f.Description(locales.KeyPassphraseSaved())
 	}
 }

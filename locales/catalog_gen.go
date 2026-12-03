@@ -6660,6 +6660,18 @@ func (msgs Messages) ErrStoreKey(store string, error string) string {
 	return Catalog.Format(msgs.locale, "errStoreKey", map[string]any{"store": store, "error": error})
 }
 
+// ErrKeyRollback says "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}"
+// in the language the app shows.
+func ErrKeyRollback(error string, rollback string) string {
+	return In(i18n.Locale()).ErrKeyRollback(error, rollback)
+}
+
+// ErrKeyRollback says "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}"
+// in the language of msgs.
+func (msgs Messages) ErrKeyRollback(error string, rollback string) string {
+	return Catalog.Format(msgs.locale, "errKeyRollback", map[string]any{"error": error, "rollback": rollback})
+}
+
 // ErrKeyGone says "The key was deleted"
 // in the language the app shows.
 func ErrKeyGone() string { return In(i18n.Locale()).ErrKeyGone() }

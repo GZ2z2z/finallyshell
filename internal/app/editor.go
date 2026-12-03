@@ -57,7 +57,6 @@ const (
 	fieldUser
 	fieldKeyPath
 	fieldTermType
-	fieldKey // the key of the key manager (editor_keys.go)
 )
 
 // page is the editor's page that shows f.
@@ -193,9 +192,6 @@ func (ed *connEditor) problems() map[editorField]string {
 	if ed.auth == config.AuthKey && ed.key.file() && strings.TrimSpace(ed.keyPath) == "" {
 		errs[fieldKeyPath] = locales.ErrKeyFileRequired()
 	}
-	if ed.auth == config.AuthKey && ed.key.missing {
-		errs[fieldKey] = locales.ErrKeyNotHereEditor(shortFingerprint(ed.key.fingerprint))
-	}
 	if !validTermType(strings.TrimSpace(ed.termType)) {
 		errs[fieldTermType] = locales.ErrTermTypeInvalid()
 	}
@@ -212,7 +208,7 @@ func (a *App) saveEditor() {
 	a.refreshKeyChoice(ed)
 	if errs := ed.problems(); len(errs) > 0 {
 		first, here := "", false
-		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldUser, fieldKey, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
+		for _, f := range append([]editorField{fieldAddr, fieldPort, fieldUser, fieldKeyPath, fieldTermType}, proxyFieldOrder...) {
 			if errs[f] != "" {
 				first = cmp.Or(first, f.page())
 				here = here || f.page() == ed.nav.Page
@@ -384,7 +380,7 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 			case config.AuthAgent:
 				a.agentField(c, ed)
 			case config.AuthKey:
-				a.keySelectField(c, ed, errs)
+				a.keySelectField(c, ed)
 				if !ed.key.file() {
 					break
 				}

@@ -454,7 +454,7 @@ as one works in them for long. As a result:
   connection manager and does not block the main window. A sheet has no
   title bar, so on macOS modal windows show their title ("Edit connection"
   or "New connection") at the top of the window (`sheets` in
-  `windows.go`). The connection manager is 900×640 by default, larger than
+  `windows.go`). The connection manager is 1000×640 by default, larger than
   the editor, so the sheet fits.
 - On Windows only the connection manager is disabled; the main window can
   still be used.

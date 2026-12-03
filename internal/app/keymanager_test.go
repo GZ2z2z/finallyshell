@@ -136,6 +136,37 @@ func TestKeyManagerButton(t *testing.T) {
 	}
 }
 
+// At the manager's default width the toolbar holds every button, Keys
+// last, in both languages, with room to spare: at least 15% of what the
+// buttons take is free before "Show deleted", and with text 20% larger,
+// as wider fonts than the tests' draw it, none goes into the overflow
+// menu either.
+func TestManagerToolbarFits(t *testing.T) {
+	saved := *lightTheme
+	t.Cleanup(func() { *lightTheme = saved })
+	for _, scale := range []float32{1, 1.2} {
+		*lightTheme = saved
+		lightTheme.FontSize *= scale
+		for _, loc := range []string{"", "zh-Hans"} {
+			_, p, tt := openTestManager(t)
+			p.SetLocale(loc)
+			tt.Frame()
+			first, _ := tt.AccessByRole(ui.RoleButton, locales.NewConnection())
+			km, ok := tt.AccessByRole(ui.RoleButton, locales.KeyManagerTitle())
+			box, _ := tt.AccessByRole(ui.RoleCheckBox, locales.ShowDeleted())
+			if !ok || km.Bounds.W == 0 {
+				t.Errorf("text ×%.1f %q: Keys in the overflow; texts %q", scale, loc, tt.Texts())
+				continue
+			}
+			used := km.Bounds.X + km.Bounds.W - first.Bounds.X
+			free := box.Bounds.X - (km.Bounds.X + km.Bounds.W)
+			if scale == 1 && free < 0.15*used {
+				t.Errorf("%q: %.0f free for %.0f of buttons", loc, free, used)
+			}
+		}
+	}
+}
+
 // The key manager lists the keys by name, with their type and length;
 // the line under the list tells the chosen one's fingerprint, its
 // passphrase and how many connections use it. With no key it says so,
@@ -881,14 +912,21 @@ func TestSyncedHostMissingKey(t *testing.T) {
 	saveShot(t, tt, "keys-editor-missing-zh-Hans.png")
 	p.SetLocale("")
 	tt.Frame()
-	// Saving does not change the key silently: it says to choose one.
+	// The rest of the host can still be edited and saved: the key's
+	// reference stays as it was.
+	saved := savedHosts(a)
+	typeInto(t, tt, locales.FieldPort(), "2222")
+	tt.Key(0, ui.KeyTab)
 	if err := tt.Click(locales.Ok()); err != nil {
 		t.Fatal(err)
 	}
-	if !a.windowOpen(WindowEditor) || h.KeyID != "kOtherDevice" {
-		t.Fatalf("saved with the key missing: %+v", h)
+	if a.windowOpen(WindowEditor) || h.Port != 2222 || h.KeyID != "kOtherDevice" || h.KeyFingerprint != fp || h.KeyPath != "" {
+		t.Fatalf("saving with the key missing: open %v, %+v", a.windowOpen(WindowEditor), h)
 	}
-	a.closeWindow(WindowEditor)
+	if !strings.Contains(string(*saved), `"keyId":"kOtherDevice"`) || !strings.Contains(string(*saved), `"keyFingerprint":"`+fp+`"`) {
+		t.Errorf("hosts.json %s", *saved)
+	}
+	h.Port = srv.Port
 
 	a.openSession(&h)
 	s := a.current()
@@ -931,4 +969,150 @@ func TestSyncedHostMissingKey(t *testing.T) {
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+// openEditKeyDialog clicks Edit in the key manager on the key chosen.
+func openEditKeyDialog(t *testing.T, a *App, p *fakePlatform) *ui.Tester {
+	t.Helper()
+	ktt := p.show(t, WindowKeys)
+	ktt.Frame()
+	if err := ktt.Click(locales.Edit()); err != nil {
+		t.Fatal(err)
+	}
+	dtt := p.show(t, WindowKeyDialog)
+	dtt.Frame()
+	return dtt
+}
+
+// A replace whose keys.json cannot be saved leaves the store and
+// keys.json as they were: the old key, with its passphrase, still logs
+// in.
+func TestKeyReplaceRollback(t *testing.T) {
+	srv := sshtest.Start(t)
+	a, p := testApp(t)
+	t.Cleanup(a.CloseAll)
+	path, oldData, oldPub := testKeyFile(t, sshtest.KeySpec{Kind: "ed25519", Passphrase: "old"}, "deploy")
+	srv.AcceptKey(oldPub)
+	k := importTestKey(t, a, p, path, "old")
+	before := *k
+	h := &config.Host{ID: "h", Name: "web-1", Addr: srv.Host, Port: srv.Port, User: "u", Auth: config.AuthKey, KeyID: k.ID, KeyFingerprint: k.Fingerprint, NoMonitor: true}
+	a.hosts.Add(h)
+	a.saveKeys = func(*config.KeyRing) error { return errors.New("disk full") }
+
+	newPath, _, _ := testKeyFile(t, sshtest.KeySpec{Kind: "rsa", Bits: 2048}, "rotated")
+	dtt := openEditKeyDialog(t, a, p)
+	chooseKeyFile(t, a, p, dtt, locales.FieldReplaceKeyFile(), newPath)
+	if err := dtt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	untilIn(t, p, dtt, "the rollback", func() bool {
+		d := a.keyUI.dlg
+		return d != nil && !d.busy && d.saveErr != nil && a.secrets.queue.idle()
+	})
+	if !a.windowOpen(WindowKeyDialog) || !dtt.HasText(locales.ErrSaveFailed("disk full")) {
+		t.Errorf("dialog; texts %q", dtt.Texts())
+	}
+	got, err := storedKey(t, p, k.ID)
+	if err != nil || !bytes.Equal(got.Key, oldData) || got.Passphrase != "old" {
+		t.Fatalf("store after the failed replace: %v", err)
+	}
+	if *a.keys.Key(k.ID) != before || h.KeyFingerprint != before.Fingerprint {
+		t.Errorf("key %+v, host %s", *a.keys.Key(k.ID), h.KeyFingerprint)
+	}
+	if ring, _ := config.LoadKeys(); ring.Key(k.ID).Fingerprint != before.Fingerprint || ring.Key(k.ID).Type != before.Type || !ring.Key(k.ID).CreatedAt.Equal(before.CreatedAt) {
+		t.Errorf("keys.json %+v", *ring.Key(k.ID))
+	}
+	n := 0
+	for key := range p.secrets() {
+		if strings.HasPrefix(key, "sshkey/") {
+			n++
+		}
+	}
+	if n != 2 { // the manifest and one part
+		t.Errorf("%d entries: %v", n, p.secrets())
+	}
+	a.closeWindow(WindowKeyDialog)
+	a.openSession(h)
+	s := a.current()
+	if answerHostKeys(t, p, s); s.status != statusConnected {
+		t.Fatalf("the old key: %s", describeError(s.err))
+	}
+}
+
+// A replace whose hosts.json cannot be saved says so, as the editor does,
+// keeping the dialog open; Save again saves the hosts' new fingerprint.
+func TestKeyReplaceHostsSaveFails(t *testing.T) {
+	a, p := testApp(t)
+	path, _, _ := testKeyFile(t, sshtest.KeySpec{Kind: "ed25519"}, "deploy")
+	k := importTestKey(t, a, p, path, "")
+	h := &config.Host{ID: "h", Name: "web-1", Addr: "10.0.0.1", User: "u", Auth: config.AuthKey, KeyID: "kOther", KeyFingerprint: k.Fingerprint}
+	a.hosts.Add(h)
+	a.saveHosts = func(*config.Store) error { return errors.New("read-only") }
+	newPath, _, newPub := testKeyFile(t, sshtest.KeySpec{Kind: "ecdsa", Bits: 256}, "rotated")
+	fp := ssh.FingerprintSHA256(newPub)
+	dtt := openEditKeyDialog(t, a, p)
+	chooseKeyFile(t, a, p, dtt, locales.FieldReplaceKeyFile(), newPath)
+	if err := dtt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	untilIn(t, p, dtt, "the save", func() bool { d := a.keyUI.dlg; return d != nil && !d.busy && d.saveErr != nil })
+	if !a.windowOpen(WindowKeyDialog) || !dtt.HasText(locales.ErrSaveFailed("read-only")) {
+		t.Fatalf("dialog; texts %q", dtt.Texts())
+	}
+	if k.Fingerprint != fp || h.KeyID != k.ID || h.KeyFingerprint != fp {
+		t.Errorf("key %s, host %s %s", k.Fingerprint, h.KeyID, h.KeyFingerprint)
+	}
+	saved := savedHosts(a)
+	if err := dtt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	p.until(t, "the save", func() bool { return !a.windowOpen(WindowKeyDialog) })
+	if !strings.Contains(string(*saved), `"keyFingerprint":"`+fp+`"`) || !strings.Contains(string(*saved), `"keyId":"`+k.ID+`"`) {
+		t.Errorf("hosts.json %s", *saved)
+	}
+}
+
+// An import whose store write is pending finishes after its dialog was
+// closed, without touching the dialog opened since.
+func TestKeyImportDialogClosedWhileStoring(t *testing.T) {
+	a, p := testApp(t)
+	path, _, pub := testKeyFile(t, sshtest.KeySpec{Kind: "ed25519"}, "first")
+	ktt := keyManagerWindow(t, a, p)
+	dtt := openImportDialog(t, a, p, ktt)
+	chooseKeyFile(t, a, p, dtt, locales.FieldKeyFile(), path)
+	gate := make(chan struct{})
+	p.fakeSecrets.mu.Lock()
+	p.fakeSecrets.gate = gate
+	p.fakeSecrets.mu.Unlock()
+	if err := dtt.Click(locales.KeyImport()); err != nil {
+		t.Fatal(err)
+	}
+	p.until(t, "the store's write waiting", func() bool { return p.atGate() > 0 })
+	if err := dtt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	if a.windowOpen(WindowKeyDialog) {
+		t.Fatal("Cancel did not close")
+	}
+	dtt = openImportDialog(t, a, p, ktt)
+	typeInto(t, dtt, locales.FieldKeyName(), "second")
+	d := a.keyUI.dlg
+	p.fakeSecrets.mu.Lock()
+	p.fakeSecrets.gate = nil
+	p.fakeSecrets.mu.Unlock()
+	close(gate)
+	untilIn(t, p, dtt, "the first import", func() bool { return len(a.keys.Keys) == 1 && a.secrets.queue.idle() })
+	if !a.windowOpen(WindowKeyDialog) || a.keyUI.dlg != d || d.name != "second" || d.busy || d.saveErr != nil {
+		t.Fatalf("the new dialog: open %v, %+v", a.windowOpen(WindowKeyDialog), d)
+	}
+	if k := a.keys.Keys[0]; k.Name != "first" || k.Fingerprint != ssh.FingerprintSHA256(pub) || a.keyUI.sel != k.ID {
+		t.Errorf("first key %+v", k)
+	}
+	ktt.Frame()
+	if !ktt.HasText("first") {
+		t.Errorf("list; texts %q", ktt.Texts())
+	}
+	if ring, _ := config.LoadKeys(); len(ring.Keys) != 1 {
+		t.Errorf("keys.json %+v", ring.Keys)
+	}
 }

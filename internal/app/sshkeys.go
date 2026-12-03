@@ -193,6 +193,50 @@ func (a *App) putKey(id string, s keystore.Secret, done func(error)) {
 	})
 }
 
+// replaceKeySecret stores s as the key id on the secret queue, wiping
+// it after, and calls done on the UI thread with the error and, with
+// keepOld, what the store held for id before, for restoreKeySecret to put
+// back: nil when it held nothing whole. done owns old, and wipes it.
+func (a *App) replaceKeySecret(id string, s keystore.Secret, keepOld bool, done func(old *keystore.Secret, err error)) {
+	store := a.keyStore()
+	a.secrets.queue.do(func() {
+		var old *keystore.Secret
+		var err error
+		if keepOld {
+			var o keystore.Secret
+			switch o, err = store.Get(id); {
+			case err == nil:
+				old = &o
+			case errors.Is(err, keystore.ErrNotFound), errors.Is(err, keystore.ErrIncomplete):
+				err = nil
+			}
+		}
+		if err == nil {
+			err = store.Put(id, s)
+		}
+		s.Wipe()
+		if err != nil && old != nil {
+			old.Wipe()
+			old = nil
+		}
+		a.post(func() {
+			a.noteStore(err)
+			done(old, err)
+		})
+	})
+}
+
+// restoreKeySecret puts old back as the key id, after a replace that
+// could not be kept, or deletes it when old is nil; then calls done on
+// the UI thread with the error.
+func (a *App) restoreKeySecret(id string, old *keystore.Secret, done func(error)) {
+	if old == nil {
+		a.deleteKeySecret(id, done)
+		return
+	}
+	a.putKey(id, *old, done)
+}
+
 // deleteKeySecret deletes the key id from the store on the secret queue,
 // and calls done on the UI thread with the error.
 func (a *App) deleteKeySecret(id string, done func(error)) {

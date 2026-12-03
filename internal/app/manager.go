@@ -30,7 +30,10 @@ const WindowManager WindowKind = "manager"
 var managerSpec = WindowSpec{
 	Kind:  WindowManager,
 	Title: locales.ManagerTitle,
-	Width: 900, Height: 640,
+	// Wide enough for the toolbar's buttons, Keys included, with room to
+	// spare for wider fonts (TestManagerToolbarFits): narrower, they go
+	// into its overflow menu.
+	Width: 1000, Height: 640,
 	MinWidth: 680, MinHeight: 420,
 }
 

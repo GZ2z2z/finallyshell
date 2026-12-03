@@ -958,6 +958,7 @@
   "errKeyNameRequired": "Enter a name",
   "errKeyNameTaken": "A key named “{name}” already exists",
   "errStoreKey": "Could not save the key in the credential store ({store}): {error}",
+  "errKeyRollback": "Could not save: {error}. Putting the key's old content back in the credential store failed too: {rollback}",
   "errKeyGone": "The key was deleted",
   "importFrom": "Import from",
   "importSourceFinalShell": "FinalShell",
