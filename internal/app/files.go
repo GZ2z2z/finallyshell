@@ -433,6 +433,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 		if del && f.chosen.Len() > 0 {
 			a.deleteChosen(s, false)
 		}
+		if f.table.Shortcut(c, ui.Cmd, ui.KeyC) && !c.ShortcutRepeated() {
+			a.copyRemoteFiles(s, f.chosenNames())
+		}
 		menu := func(m *ui.Menu) {
 			names := f.chosenNames()
 			if e, ok := f.entry(names); ok && editable(e) {
@@ -443,6 +446,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			}
 			a.downloadMenuItems(m, s, names)
 			m.Separator()
+			if m.Item(locales.Copy()).Shortcut(ui.Cmd, ui.KeyC).Disabled(!canPaste || len(names) == 0).Chosen() {
+				a.copyRemoteFiles(s, names)
+			}
 			if m.Item(locales.RightClickPaste()).Shortcut(ui.Cmd, ui.KeyV).Disabled(!canPaste).Chosen() {
 				pasteFiles()
 			}

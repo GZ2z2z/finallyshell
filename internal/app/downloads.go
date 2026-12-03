@@ -139,7 +139,7 @@ func (a *App) showTransfersAt(now time.Time) {
 
 // cancelTransfer stops t, waiting or running.
 func (a *App) cancelTransfer(t *transferJob) {
-	t.stop()
+	a.transfers.stop(t)
 	a.showTransfers()
 }
 
@@ -149,7 +149,8 @@ func (a *App) canRetry(t *transferJob) bool {
 	s := t.sess
 	return (t.state == transferFailed || t.state == transferCanceled) &&
 		a.isOpen(s) && s.status == statusConnected && s.sftp != nil &&
-		(!t.archive || s.client != nil)
+		(!t.archive || s.client != nil) &&
+		(t.sourceDir == "" || a.transfers.clipboardRefs[t.sourceDir] > 0)
 }
 
 // retry queues t again, the same files to the same place, over its
@@ -166,6 +167,10 @@ func (a *App) retry(t *transferJob) {
 	t.state, t.err, t.local, t.cancel, t.current = transferWaiting, nil, "", nil, ""
 	t.skipped = remotefs.SkippedLinks{}
 	t.done, t.total, t.speed, t.sampleDone = 0, -1, 0, 0
+	if t.copyID != 0 {
+		t.copyID = q.nextClipboardCopy()
+	}
+	q.retainClipboardDir(t.sourceDir)
 	q.jobs = append(q.jobs, t)
 	a.pump()
 	a.showTransfers()
