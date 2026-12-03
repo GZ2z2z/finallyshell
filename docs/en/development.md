@@ -356,7 +356,11 @@ internal/
   fileicons/         VS Code file icon themes: reading VSIX files and extension folders, finding icons by name, font conversion, installing and finding installed themes; bundled/ has the built-in Material and Seti, languages_gen.go is VS Code's language table, internal/gen generates them
   widgets/           small reusable widgets: icon buttons, usage bars, line charts, form rows, side navigation with pages (nav.go)
   app/               UI and state
-    app.go           App state, overall layout, opening and closing sessions
+    app.go           App state, opening and closing sessions
+    layout.go        the main window's layout model: the movable blocks, the places each may take, moving one (swap, then the first free place), the presets, reading it from the settings and older files
+    layoutview.go    the main window built from that layout: the columns, the terminal and the place under it, the least sizes, fitting the columns into a narrow window
+    rightcolumn.go   the column on the terminal's right: its width, the panel hidden there, the context menus' moves to the right and back
+    options_layout.go the Layout page of the options: the thumbnail and its drag, the selects, the presets, Restore defaults
     session.go       one session: connection, terminal, monitor, SFTP; translating error messages
     sidebar.go       left side: monitor panel, vertical session list
     conntree.go      the left panel's Connections page: the switch between its pages, the connection manager's tree in one column, the folders kept open
