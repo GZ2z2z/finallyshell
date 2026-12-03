@@ -118,6 +118,10 @@ type Host struct {
 	KeyID          string `json:"keyId,omitempty"`
 	KeyFingerprint string `json:"keyFingerprint,omitempty"`
 
+	// LoginCommandID refers to a saved quick command to send to the first
+	// interactive shell on login. It can refer to a command on another machine.
+	LoginCommandID string `json:"loginCommandId,omitempty"`
+
 	extra extras
 }
 

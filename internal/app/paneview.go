@@ -92,7 +92,7 @@ func (a *App) paneOpened(s *Session, at, p *pane, dir splitDir, client *ssh.Clie
 	s.panes.focus, s.panes.zoomed, s.panes.refocus = p, false, true
 	s.panes.opened(p)
 	if !s.isLocal() {
-		a.startPane(s, p, spec)
+		a.startPane(s, p, spec, false)
 		conn.start()
 	}
 }
@@ -109,14 +109,14 @@ func paneError(err error) string {
 
 // startPane follows the folder and the foreground program of p's shell,
 // which just opened on s's connection, as long as both last.
-func (a *App) startPane(s *Session, p *pane, spec shellSpec) {
+func (a *App) startPane(s *Session, p *pane, spec shellSpec, followInitialDir bool) {
 	parent := s.ctx
 	if parent == nil {
 		parent = context.Background()
 	}
 	ctx, stop := context.WithCancel(parent)
 	p.stop = stop
-	a.startShellDir(ctx, s, p, s.client, p.term, spec.exec)
+	a.startShellDir(ctx, s, p, s.client, p.term, spec.exec, followInitialDir)
 	a.updateTerminal(p.term, spec.topts)
 }
 

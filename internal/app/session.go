@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
+	"path"
 	"sync/atomic"
 	"time"
 
@@ -217,6 +218,7 @@ func (a *App) connect(s *Session, secret string) {
 		if addr, ok := client.RemoteAddr().(*net.TCPAddr); ok {
 			ip = addr.IP.String()
 		}
+		var loginPane *pane // used by the shell and SFTP callbacks on the UI thread
 		a.post(func() {
 			if !stopDisposal() || ctx.Err() != nil {
 				for _, term := range terms {
@@ -241,17 +243,31 @@ func (a *App) connect(s *Session, secret string) {
 				p.end()
 				p.term, p.conn = terms[i], conns[i]
 				s.panes.opened(p)
-				a.startPane(s, p, spec)
 			}
 			s.panes.refocus = true
 			if refused != nil {
 				a.notify(paneError(refused))
 			}
 			s.status, s.err = statusConnected, nil
-			for i, p := range panes {
-				if p.term == terms[i] && conns[i] != nil {
-					conns[i].start()
+			s.files.loading, s.files.err = true, nil
+			var loginLines []string
+			var loginEnter bool
+			if len(s.panes.order) > 0 && h.LoginCommandID != "" {
+				if cmd := a.quick().Command(h.LoginCommandID); cmd != nil {
+					loginLines, loginEnter = config.QuickCommandLines(cmd.Text), cmd.Enter
+					if len(loginLines) > 1 || len(loginLines) == 1 && loginEnter {
+						loginPane = s.panes.order[0]
+					}
 				}
+			}
+			for _, p := range s.panes.order {
+				a.startPane(s, p, spec, p == loginPane)
+				p.conn.start()
+			}
+			// Type into the first interactive shell so its directory and
+			// environment apply to the terminal the user gets.
+			if len(loginLines) > 0 {
+				sendQuickLines(loginLines, loginEnter, s.panes.order[0].sendShellLine)
 			}
 			a.noteConnected(s.Host)
 			a.startTunnels(s, h.Tunnels)
@@ -271,22 +287,26 @@ func (a *App) connect(s *Session, secret string) {
 		if err != nil {
 			a.post(func() {
 				if ctx.Err() == nil {
-					s.files.err = &sftpError{err}
+					s.files.loading, s.files.err = false, &sftpError{err}
 				}
 			})
 			return
 		}
 		home, _ := sc.Getwd()
-		if home == "" {
-			home = "/"
-		}
+		home = path.Join("/", home)
+		// Finish the initial directory read before publishing SFTP. A login
+		// command may already have changed directories while it was opening.
+		entries, err := remotefs.ReadDir(sc, home)
 		a.post(func() {
 			if ctx.Err() != nil {
 				sc.Close()
 				return
 			}
 			s.sftp = sc
-			a.openDir(s, home)
+			a.dirLoaded(s, home, entries, err, false)
+			if loginPane != nil && s.pane() == loginPane {
+				a.followShellDir(s)
+			}
 		})
 	}()
 }

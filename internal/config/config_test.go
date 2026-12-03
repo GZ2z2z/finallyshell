@@ -199,6 +199,7 @@ func fullHost() *Host {
 		MonitorIfaces:      []string{"eth0", "wg0"},
 		KeyID:              "k0123456789abcdef",
 		KeyFingerprint:     "SHA256:abc",
+		LoginCommandID:     "c1",
 	}
 }
 
@@ -232,7 +233,7 @@ func TestRoundTripEveryField(t *testing.T) {
 	data, _ := json.Marshal(got.Hosts[1])
 	var keys map[string]any
 	json.Unmarshal(data, &keys)
-	for _, k := range []string{"folder", "notes", "noMonitor", "lastConnectedAt", "deletedAt", "termType", "backspace", "delete", "encoding", "proxy", "tunnels", "noRememberPassword", "createdAt", "monitorIfaces", "keyId", "keyFingerprint"} {
+	for _, k := range []string{"folder", "notes", "noMonitor", "lastConnectedAt", "deletedAt", "termType", "backspace", "delete", "encoding", "proxy", "tunnels", "noRememberPassword", "createdAt", "monitorIfaces", "keyId", "keyFingerprint", "loginCommandId"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("plain host has %q: %s", k, data)
 		}
