@@ -170,16 +170,18 @@ type App struct {
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
-	// bottomSide is where the bottom panel is: "" under the terminal,
-	// config.PanelRight in the right column (rightcolumn.go), rightWidth
-	// wide. rightMonitorPct is the monitor's share of the column when
-	// both are there.
-	bottomSide      string
+	// layout is where the server monitor, the session list and the
+	// bottom panel are (layout.go, layoutview.go). rightWidth is the
+	// right column's width (rightcolumn.go), and rightMonitorPct its top
+	// block's share of its height when both its places are taken.
+	layout          arrangement
 	rightWidth      float32
 	rightMonitorPct float32
-	// monitorSide is where the server monitor is: "" over the session
-	// list, config.PanelRight on top of the right column.
-	monitorSide string
+	// mainW and mainH are the main window's size as it was last drawn,
+	// which the Layout page's thumbnail follows.
+	mainW, mainH float32
+	// The Layout page's drag (options_layout.go).
+	layoutUI layoutPageState
 
 	// The pane sizes changed since they were saved, last at layoutAt.
 	layoutDirty bool
@@ -200,6 +202,12 @@ type App struct {
 
 	// The connection editor's fields, while its window is open.
 	editor *connEditor
+
+	// The key manager's keys (keys.json), how they are saved, which
+	// tests replace, and its window (sshkeys.go, keymanager.go).
+	keys     *config.KeyRing
+	saveKeys func(*config.KeyRing) error
+	keyUI    keyManagerState
 
 	// The import window's state (import.go); its sources,
 	// allImportSources() unless tests replace them, and the kind of the
@@ -296,6 +304,7 @@ func New(plat Platform) *App {
 		manager:         managerState{row: -1, win: WindowManager},
 		connTree:        managerState{row: -1, win: WindowMain},
 		start:           startState{row: -1},
+		layout:          defaultArrangement,
 		sideWidth:       defaultSideWidth,
 		monitorPct:      defaultMonitorPct,
 		terminalPct:     defaultTerminalPct,
@@ -306,12 +315,14 @@ func New(plat Platform) *App {
 		network:         networkUI{listPct: defaultNetListPct},
 		saveHosts:       config.SaveHosts,
 		saveSettings:    config.SaveSettings,
+		saveKeys:        config.SaveKeys,
 
 		importSources: allImportSources(),
 		home:          homeDir,
 		newRemote:     syncRemote,
 	}
 	a.hosts, _ = config.LoadHosts()
+	a.keys, _ = config.LoadKeys()
 	a.settings = config.LoadSettings()
 	a.loadAppearance()
 	a.restoreLayout()
@@ -345,8 +356,7 @@ func (a *App) View(c *ui.Context) {
 		a.dialogs(c)
 		return
 	}
-	split := ui.Split(c, &a.sideWidth, func() { a.sidebar(c) }, func() { a.mainArea(c) }).SplitReset(defaultSideWidth).Fill()
-	a.splitMoved(c, split, &a.sideWidth, sidebarLimits)
+	a.mainWindow(c)
 	a.dialogs(c)
 }
 
@@ -360,66 +370,6 @@ func (a *App) cycle(d int) {
 			return
 		}
 	}
-}
-
-// sidebar is the monitor over the session panel, or the session panel
-// alone while the monitor is on the right (rightcolumn.go), monitorPct
-// kept for when it comes back.
-func (a *App) sidebar(c *ui.Context) {
-	ui.Column(c).Fill().Background(colors.sidebar).Children(func() {
-		if a.monitorOnRight() {
-			a.sessionPanel(c)
-			return
-		}
-		split := ui.SplitVerticalPercent(c, &a.monitorPct, func() { a.monitorPanel(c) }, func() { a.sessionPanel(c) }).SplitReset(defaultMonitorPct).Fill()
-		a.splitMoved(c, split, &a.monitorPct, monitorLimits)
-	})
-}
-
-// mainArea is the terminal over the bottom panel, or over its tabs alone
-// while it is collapsed (panelhide.go); the terminal beside the panel in
-// the right column, or beside the strip that shows it while it is hidden
-// (rightcolumn.go); the panel alone while it is maximized, or the terminal
-// alone while the panel is in a window of its own (paneltab.go). With
-// the monitor on the right, the right column holds it too, on top, over
-// the panel when that is there.
-func (a *App) mainArea(c *ui.Context) {
-	var monitor func()
-	if a.monitorOnRight() {
-		monitor = func() { a.rightMonitor(c) }
-	}
-	terminal := func() { a.terminalArea(c) }
-	if a.panelRowOf(a.current()) != nil {
-		a.withRightColumn(c, terminal, monitor, nil)
-		return
-	}
-	if a.panelMaximized() {
-		a.withRightColumn(c, func() { a.bottomPanel(c, &a.bottomTab) }, monitor, nil)
-		return
-	}
-	if a.panelOnRight() {
-		switch {
-		case !a.bottomHidden:
-			a.withRightColumn(c, terminal, monitor, func() { a.bottomPanel(c, &a.bottomTab) })
-		case monitor != nil:
-			a.withRightColumn(c, terminal, func() { a.monitorOverTabs(c) }, nil)
-		default:
-			a.hiddenRightMainArea(c)
-		}
-		return
-	}
-	a.withRightColumn(c, func() { a.terminalOverPanel(c) }, monitor, nil)
-}
-
-// terminalOverPanel is the terminal over the bottom panel, or over its
-// tabs alone while it is collapsed.
-func (a *App) terminalOverPanel(c *ui.Context) {
-	if a.bottomHidden {
-		a.collapsedMainArea(c)
-		return
-	}
-	split := ui.SplitVerticalPercent(c, &a.terminalPct, func() { a.terminalArea(c) }, func() { a.bottomPanel(c, &a.bottomTab) }).SplitReset(defaultTerminalPct).Fill()
-	a.splitMoved(c, split, &a.terminalPct, terminalLimits)
 }
 
 // The bottom panel's tabs, in order: their index in a.bottomTab, a panel
