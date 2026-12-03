@@ -97,6 +97,16 @@ type Platform interface {
 	CloseWindow(kind WindowKind)
 	// Redraw draws every open window again, the main one included.
 	Redraw()
+	// WindowBounds tells where the open window of kind is on the screen,
+	// in DIPs: frame is the whole window, title bar and borders included,
+	// and content the area its view shows in. ok is false when the window
+	// is not open or not shown, minimized or hidden, or the system does not
+	// tell where windows are, as Wayland (sessiondrag.go).
+	WindowBounds(kind WindowKind) (frame, content ui.Rect, ok bool)
+	// WindowOrder is the kinds of the open windows, WindowMain the first
+	// main window, front first as near as the system tells: the one
+	// focused last first, as no system tells the order of windows.
+	WindowOrder() []WindowKind
 
 	// HideToTray hides the first main window, and the others (Main), to an
 	// icon in the tray (the menu bar on macOS) whose menu shows them again
@@ -149,6 +159,7 @@ type mainWin struct {
 	sessions []*Session // new tabs included
 	active   int
 	sessList ui.ListState
+	listDrop listDrop   // a session row dragged over the list (sessiondrag.go)
 	start    startState // the start page shown while no row is selected
 
 	rename renameState // the session row being renamed (rename.go)

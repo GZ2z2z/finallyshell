@@ -57,6 +57,12 @@ type WindowSpec struct {
 	// Cascade opens the window offset down and right from Parent's corner,
 	// as a new browser window opens, rather than centered over it.
 	Cascade bool
+	// At, when set, opens the window with its content's top-left corner
+	// at this point of the screen, in DIPs, as a session row let go
+	// there opens one (sessiondrag.go), rather than as Cascade says: the
+	// platform keeps it on the display's work area. Wayland places the
+	// window itself.
+	At *ui.Point
 	// LeftFullScreen, when set, is called as the window leaves the
 	// system's full screen by the system's means (fullscreen.go).
 	LeftFullScreen func()

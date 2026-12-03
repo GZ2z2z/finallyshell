@@ -295,10 +295,10 @@ func listLabel(s *Session) string {
 // panelRow is the row of the panel row p in the session list: indented
 // under its session's, one line with the icon of a window and its tab's
 // name. A click brings its window to the front: the row takes the click
-// itself, so the list never selects it. It reports whether the user
-// closed it.
-func (a *App) panelRow(c *ui.Context, p *Session) (closed bool) {
-	row := ui.Row(c).Gap(8).Padding(5, 4, 5, 8+panelIndent).Radius(5).AlignItems(ui.Center).
+// itself, so the list never selects it. It does not drag: its session
+// takes it along. It reports whether the user closed it.
+func (a *App) panelRow(c *ui.Context, p *Session) (row ui.Element, closed bool) {
+	row = ui.Row(c).Gap(8).Padding(5, 4, 5, 8+panelIndent).Radius(5).AlignItems(ui.Center).
 		Tooltip(panelLabel(p)).Role(ui.RoleButton).Label(panelLabel(p)).Cursor(ui.CursorPointer)
 	hovered := row.Hovered()
 	if hovered {
@@ -327,5 +327,5 @@ func (a *App) panelRow(c *ui.Context, p *Session) (closed bool) {
 	if row.Clicked() && !closed {
 		a.plat.FocusWindow(panelKind(p))
 	}
-	return closed
+	return row, closed
 }

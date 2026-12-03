@@ -84,3 +84,34 @@ func TestBringToFront(t *testing.T) {
 		t.Errorf("shown: %v", w.calls)
 	}
 }
+
+// A window opened at a point has its content's corner there, below a
+// title bar as thick as its parent's, and stays on the work area; one
+// that would open at (0, 0), which MyGo centers, opens a DIP lower.
+func TestPlaceAt(t *testing.T) {
+	parent := mygo.Rectangle{X: 100, Y: 100, Width: 1282, Height: 851}
+	content := mygo.Rectangle{X: 101, Y: 130, Width: 1280, Height: 820}
+	work := mygo.Rectangle{X: 0, Y: 25, Width: 1920, Height: 1055}
+	size := mygo.Size{Width: 1280, Height: 820}
+	for _, tt := range []struct {
+		name string
+		at   mygo.Point
+		x, y int
+	}{
+		{"inside", mygo.Point{X: 300, Y: 200}, 299, 170},
+		{"past the right and bottom", mygo.Point{X: 1900, Y: 1000}, 1920 - 1282, 1080 - 851},
+		{"past the left and top", mygo.Point{X: -50, Y: 10}, 0, 25},
+	} {
+		x, y := placeAt(tt.at, size, parent, content, work)
+		if x != tt.x || y != tt.y {
+			t.Errorf("%s: (%d, %d), want (%d, %d)", tt.name, x, y, tt.x, tt.y)
+		}
+	}
+	corner := mygo.Rectangle{Width: 1920, Height: 1040}
+	if x, y := placeAt(mygo.Point{X: -50, Y: -50}, size, parent, content, corner); x != 0 || y != 1 {
+		t.Errorf("at the corner: (%d, %d)", x, y)
+	}
+	if x, y := placeAt(mygo.Point{X: 5000, Y: 300}, size, parent, content, mygo.Rectangle{}); x != 4999 || y != 270 {
+		t.Errorf("no work area: (%d, %d)", x, y)
+	}
+}

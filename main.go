@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 
 	"finallyshell/internal/app"
 	"finallyshell/internal/config"
@@ -24,6 +26,9 @@ type platform struct {
 	win     *mygo.Window // the main window
 	windows map[app.WindowKind]*childWindow
 	tray    *mygo.Tray // while the main window is hidden in the tray
+	// focused is the kinds of the open windows, the one focused last
+	// first (WindowOrder).
+	focused []app.WindowKind
 }
 
 // childWindow is an open secondary window, or a main window after the
@@ -63,10 +68,18 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 		parent = w.win
 	}
 	opts := secondaryWindowOptions(spec, parent, parent.Bounds())
+	if at := spec.At; at != nil && !onWayland() {
+		pt := mygo.Point{X: int(at.X), Y: int(at.Y)}
+		workArea := mygo.Screen.DisplayNearestPoint(pt).WorkArea
+		opts.X, opts.Y = placeAt(pt, mygo.Size{Width: spec.Width, Height: spec.Height},
+			parent.Bounds(), parent.ContentBounds(), workArea)
+	}
 	opts.Content = ui.View(view)
 	win := mygo.NewWindow(opts)
 	child := &childWindow{win: win, title: spec.Title, main: spec.Main}
 	p.windows[spec.Kind] = child
+	p.focused = append(p.focused, spec.Kind)
+	win.OnFocus(func() { p.focus(spec.Kind) })
 	if spec.LeftFullScreen != nil {
 		win.OnLeaveFullScreen(spec.LeftFullScreen)
 	}
@@ -80,6 +93,7 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	win.OnClosed(func() {
 		if w := p.windows[spec.Kind]; w != nil && w.win == win {
 			delete(p.windows, spec.Kind)
+			p.focused = slices.DeleteFunc(p.focused, func(k app.WindowKind) bool { return k == spec.Kind })
 		}
 		closed()
 	})
@@ -114,6 +128,70 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 		opts.DisableMinimize = true
 	}
 	return opts
+}
+
+// placeAt is where a window whose content is size opens with its
+// content's corner at the point at (WindowSpec.At), kept on workArea: the
+// corner of the whole window, which MyGo takes. Its title bar and borders
+// are taken to be as thick as those of parent, whose bounds and content
+// bounds are given, as the new window's are not known before it opens.
+// MyGo centers a window opening at (0, 0): one placed there opens a DIP
+// lower.
+func placeAt(at mygo.Point, size mygo.Size, parent, parentContent, workArea mygo.Rectangle) (x, y int) {
+	left, top := parentContent.X-parent.X, parentContent.Y-parent.Y
+	w := size.Width + parent.Width - parentContent.Width
+	h := size.Height + parent.Height - parentContent.Height
+	x, y = at.X-left, at.Y-top
+	if workArea.Width > 0 && workArea.Height > 0 {
+		x = max(min(x, workArea.X+workArea.Width-w), workArea.X)
+		y = max(min(y, workArea.Y+workArea.Height-h), workArea.Y)
+	}
+	if x == 0 && y == 0 {
+		y = 1
+	}
+	return x, y
+}
+
+// onWayland tells whether the app runs under a Wayland compositor, which
+// places windows itself and does not tell where they are: GTK, which
+// MyGo uses on Linux, takes Wayland when WAYLAND_DISPLAY is set, unless
+// GDK_BACKEND puts another backend first.
+func onWayland() bool {
+	if runtime.GOOS != "linux" || os.Getenv("WAYLAND_DISPLAY") == "" {
+		return false
+	}
+	first, _, _ := strings.Cut(os.Getenv("GDK_BACKEND"), ",")
+	return first == "" || first == "wayland" || first == "*"
+}
+
+// WindowBounds tells where the window of kind is on the screen, in DIPs,
+// as MyGo has them, while it shows.
+func (p *platform) WindowBounds(kind app.WindowKind) (frame, content ui.Rect, ok bool) {
+	var w *mygo.Window
+	if kind == app.WindowMain {
+		w = p.win
+	} else if c := p.windows[kind]; c != nil {
+		w = c.win
+	}
+	if w == nil || onWayland() || !w.IsVisible() || w.IsMinimized() {
+		return ui.Rect{}, ui.Rect{}, false
+	}
+	return uiRect(w.Bounds()), uiRect(w.ContentBounds()), true
+}
+
+func uiRect(r mygo.Rectangle) ui.Rect {
+	return ui.Rect{X: float32(r.X), Y: float32(r.Y), W: float32(r.Width), H: float32(r.Height)}
+}
+
+// WindowOrder is the windows open, the one focused last first: no system
+// tells the app the order of its windows, and the window clicked last is
+// the one on top.
+func (p *platform) WindowOrder() []app.WindowKind { return slices.Clone(p.focused) }
+
+// focus puts kind first in WindowOrder.
+func (p *platform) focus(kind app.WindowKind) {
+	p.focused = slices.DeleteFunc(p.focused, func(k app.WindowKind) bool { return k == kind })
+	p.focused = slices.Insert(p.focused, 0, kind)
 }
 
 // cascadeOffset is how far down and right of its parent's corner a
@@ -367,6 +445,8 @@ func main() {
 		opts.Title = locales.AppTitle()
 		opts.Content = ui.View(a.View)
 		plat.win = mygo.NewWindow(opts)
+		plat.focused = []app.WindowKind{app.WindowMain}
+		plat.win.OnFocus(func() { plat.focus(app.WindowMain) })
 		plat.win.OnLeaveFullScreen(a.WindowLeftFullScreen)
 		// The close button may hide the window to the tray, or ask first;
 		// a quit may ask too (closing.go in internal/app).
