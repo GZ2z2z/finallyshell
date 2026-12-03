@@ -106,12 +106,7 @@ func (q *transferQueue) newClipboardDir() (string, error) {
 // clipboardRootIntact reports whether the lock file this run holds is
 // still the one in its staging root.
 func (q *transferQueue) clipboardRootIntact() bool {
-	held, err := q.clipboardLock.Stat()
-	if err != nil {
-		return false
-	}
-	current, err := os.Lstat(filepath.Join(q.clipboardRoot, clipboardLockName))
-	return err == nil && os.SameFile(held, current)
+	return heldLockIntact(q.clipboardLock, filepath.Join(q.clipboardRoot, clipboardLockName))
 }
 
 // dropClipboardRoot releases the lock and forgets the staging root,

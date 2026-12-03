@@ -33,3 +33,14 @@ func clipboardRootInUse(name string) bool {
 	defer f.Close()
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil
 }
+
+// heldLockIntact reports whether name is still the file held as lock, not
+// deleted or replaced.
+func heldLockIntact(lock *os.File, name string) bool {
+	held, err := lock.Stat()
+	if err != nil {
+		return false
+	}
+	current, err := os.Lstat(name)
+	return err == nil && os.SameFile(held, current)
+}

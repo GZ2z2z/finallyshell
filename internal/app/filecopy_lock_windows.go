@@ -26,6 +26,15 @@ func clipboardRootInUse(name string) bool {
 	return false
 }
 
+// heldLockIntact reports whether name is still the file held as lock. The
+// handle shares nothing, so no one can delete or replace the file, nor
+// remove its folder. Comparing the files with os.SameFile would open name
+// again and fail with a sharing violation.
+func heldLockIntact(lock *os.File, name string) bool {
+	_, err := os.Lstat(name)
+	return err == nil
+}
+
 func openExclusive(name string, mode uint32) (*os.File, error) {
 	p, err := syscall.UTF16PtrFromString(name)
 	if err != nil {
