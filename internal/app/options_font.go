@@ -132,7 +132,7 @@ func (a *App) lookPreviewTheme(c *ui.Context, palette bool, th *terminal.Theme) 
 		{{Text: "tester@web-1", Color: pal[10], Weight: bold}, {Text: ":", Color: fg}, {Text: "~/deploy", Color: pal[12], Weight: bold}, {Text: "$ ", Color: fg}, {Text: "█", Color: orDefault(th.Cursor, fg)}},
 	}
 	ui.Text(c, locales.LookPreview()).Bold().Padding(6, 0, 0, 0)
-	a.terminalBackdropColor(c, 6, th.Background).Padding(8, 10).Children(func() {
+	a.terminalBackdropColor(c, 6, th.Background).Border(1, theme.Border).Padding(8, 10).Children(func() {
 		ui.Column(c).Gap(10).Children(func() {
 			ui.Column(c).Children(func() {
 				for _, l := range lines {
