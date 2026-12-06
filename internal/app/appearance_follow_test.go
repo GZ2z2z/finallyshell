@@ -1,8 +1,10 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"finallyshell/internal/config"
@@ -358,5 +360,32 @@ func TestColorsPageFollowAppearance(t *testing.T) {
 	}
 	if a.look.themeName != config.DefaultTermTheme {
 		t.Fatalf("default theme %q", a.look.themeName)
+	}
+}
+
+// A terminal no view shows yet, as one opened in a background tab, tells
+// a program asking its background (OSC 11) the dark scheme's in a dark
+// window that follows the appearance, not the light scheme's that
+// Options.Theme holds.
+func TestHiddenTerminalReportsWindowScheme(t *testing.T) {
+	query := `sh -c 'stty raw -echo; printf "\033]11;?\007"; dd bs=1 count=24 2>/dev/null | tr "\033\007" "EB"; printf "\r\nend\r\n"; cat'`
+	a, p, tt := localApp(t, query)
+	a.changeTerminalSettings(func() {
+		a.settings.TermFollowAppearance, a.settings.TermDarkTheme = true, "Dracula"
+	})
+	tt.SetDark(true)
+	tt.Frame()
+	if !theme.Dark {
+		t.Fatal("the window is not dark")
+	}
+	back := a.active
+	a.openLocal(nil)
+	s := a.sessions[len(a.sessions)-1]
+	a.active = back // in the background: no view shows its terminal
+	untilScreen(t, p, s, "end")
+	bg := a.termDarkTheme.Background
+	want := fmt.Sprintf("rgb:%04x/%04x/%04x", uint16(bg.R)*257, uint16(bg.G)*257, uint16(bg.B)*257)
+	if got := s.term().Text(); !strings.Contains(got, want) {
+		t.Fatalf("background reported: %q, want %s", got, want)
 	}
 }
