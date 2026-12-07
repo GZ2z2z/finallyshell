@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -325,9 +326,9 @@ func TestSmallFileMode(t *testing.T) {
 // Names that are one file where they go, as on a file system that
 // ignores case, go one after another: the last replaces the others whole.
 func TestAlike(t *testing.T) {
-	names := []string{"a/Foo.txt", "a/bar", "a/foo.txt", "b/foo.txt", "a/FOO.TXT", "caf\u00e9", "cafe\u0301"}
+	names := []string{"a/Foo.txt", "a/bar", "a/foo.txt", "b/foo.txt", "a/FOO.TXT", "caf\u00e9", "cafe\u0301", "\u212a", "k"}
 	groups := alike(names, func(s string) string { return s })
-	want := [][]string{{"a/Foo.txt", "a/foo.txt", "a/FOO.TXT"}, {"a/bar"}, {"b/foo.txt"}, {"caf\u00e9", "cafe\u0301"}}
+	want := [][]string{{"a/Foo.txt", "a/foo.txt", "a/FOO.TXT"}, {"a/bar"}, {"b/foo.txt"}, {"caf\u00e9", "cafe\u0301"}, {"\u212a", "k"}}
 	if len(groups) != len(want) {
 		t.Fatalf("groups %q, want %q", groups, want)
 	}
@@ -372,5 +373,79 @@ func TestAlike(t *testing.T) {
 	}
 	if len(order) != 20 || order[0] != "dir/File7" || order[19] != "dir/file7" {
 		t.Errorf("order %q", order)
+	}
+}
+
+// Large files, which go a few at a time, don't keep the small ones
+// waiting, and a path that is not clean downloads as its clean one.
+func TestLargeFilesBesideSmall(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	var sizes []int64
+	for range 100 {
+		sizes = append(sizes, largeFile)
+	}
+	for range 100 {
+		sizes = append(sizes, 1)
+	}
+	release := make(chan struct{})
+	var mu sync.Mutex
+	small, large, most := 0, 0, 0
+	err := eachFile(ctx, stop, sizes,
+		func(n int64) string { return fmt.Sprint(rand.Int()) },
+		func(n int64) int64 { return n },
+		func(n int64) error {
+			if n == 1 {
+				mu.Lock()
+				if small++; small == 100 {
+					close(release) // every small one, while the large wait
+				}
+				mu.Unlock()
+				return nil
+			}
+			mu.Lock()
+			large++
+			most = max(most, large)
+			mu.Unlock()
+			<-release
+			mu.Lock()
+			large--
+			mu.Unlock()
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if most > largeWorkers {
+		t.Errorf("%d large files at once, over %d", most, largeWorkers)
+	}
+
+	// The error of a large file is the one reported, not the stop it
+	// gives the small ones.
+	ctx, stop = context.WithCancel(context.Background())
+	defer stop()
+	boom := errors.New("boom")
+	err = eachFile(ctx, stop, sizes,
+		func(n int64) string { return fmt.Sprint(rand.Int()) },
+		func(n int64) int64 { return n },
+		func(n int64) error {
+			if n == 1 {
+				<-ctx.Done()
+				return ctx.Err()
+			}
+			return boom
+		})
+	if err != boom {
+		t.Errorf("reported %v, want the large file's error", err)
+	}
+
+	c := newTestClient(t)
+	remote, back := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(remote, "d", "sub", "f.txt"), []byte("f"))
+	if _, err := Download(context.Background(), c, remote+"//d/./", back, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(back, "d", "sub", "f.txt")); string(got) != "f" {
+		t.Errorf("downloaded %q", got)
 	}
 }

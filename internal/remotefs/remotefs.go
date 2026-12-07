@@ -18,6 +18,7 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/text/cases"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -177,7 +178,7 @@ func sizeOf(files []remoteFile) int64 {
 // requests in parallel, which fileWorkers files at a time make use of. A
 // file of largeFile bytes or more sends or fetches many chunks at once
 // already, each in a buffer of its own, so only largeWorkers of them run
-// at a time.
+// at a time, beside the small ones (eachFile).
 const (
 	fileWorkers  = 64
 	largeFile    = 1 << 20
@@ -187,34 +188,21 @@ const (
 // each calls do for every item, up to workers at once, in order as far as
 // they start. The first error stops the others through stop, which cancels
 // ctx, and is the one returned: what the others then fail with is only
-// that they were stopped. large tells which items take one of the
-// largeWorkers slots; nil for none.
-func each[T any](ctx context.Context, stop context.CancelFunc, workers int, items []T, large func(T) bool, do func(T) error) error {
+// that they were stopped.
+func each[T any](ctx context.Context, stop context.CancelFunc, workers int, items []T, do func(T) error) error {
 	var (
 		mu    sync.Mutex
 		first error
 		wg    sync.WaitGroup
 	)
 	jobs := make(chan T)
-	slots := make(chan struct{}, largeWorkers)
-	run := func(item T) error {
-		if large != nil && large(item) {
-			select {
-			case slots <- struct{}{}:
-				defer func() { <-slots }()
-			case <-ctx.Done():
-				return ctx.Err()
-			}
-		}
-		return do(item)
-	}
 	for range min(workers, len(items)) {
 		wg.Go(func() {
 			for item := range jobs {
 				if ctx.Err() != nil {
 					continue
 				}
-				if err := run(item); err != nil {
+				if err := do(item); err != nil {
 					mu.Lock()
 					if first == nil {
 						first = err
@@ -248,10 +236,11 @@ send:
 // as when every file went one after another; at once, they would write
 // into the same file. Nearly every group is of one.
 func alike[T any](items []T, name func(T) string) [][]T {
+	fold := cases.Fold()
 	groups := make([][]T, 0, len(items))
 	at := make(map[string]int, len(items))
 	for _, item := range items {
-		key := strings.ToLower(norm.NFC.String(name(item)))
+		key := fold.String(norm.NFC.String(name(item)))
 		i, ok := at[key]
 		if !ok {
 			i = len(groups)
@@ -263,24 +252,43 @@ func alike[T any](items []T, name func(T) string) [][]T {
 	return groups
 }
 
-// eachFile is each for the files of a transfer, fileWorkers at once but
-// for those alike, which name tells, with size telling the large ones.
+// eachFile is each for the files of a transfer: fileWorkers at once, and
+// of those of largeFile bytes or more, which size tells, largeWorkers,
+// with workers of their own, so that many large files don't keep the
+// small ones waiting. Those alike, which name tells, go in turn.
 func eachFile[T any](ctx context.Context, stop context.CancelFunc, files []T, name func(T) string, size func(T) int64, do func(T) error) error {
-	return each(ctx, stop, fileWorkers, alike(files, name),
-		func(group []T) bool {
-			return slices.ContainsFunc(group, func(f T) bool { return size(f) >= largeFile })
-		},
-		func(group []T) error {
-			for _, f := range group {
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				if err := do(f); err != nil {
-					return err
-				}
+	var small, large [][]T
+	for _, group := range alike(files, name) {
+		if slices.ContainsFunc(group, func(f T) bool { return size(f) >= largeFile }) {
+			large = append(large, group)
+		} else {
+			small = append(small, group)
+		}
+	}
+	inTurn := func(group []T) error {
+		for _, f := range group {
+			if err := ctx.Err(); err != nil {
+				return err
 			}
-			return nil
-		})
+			if err := do(f); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	var largeErr error
+	done := make(chan struct{})
+	go func() {
+		largeErr = each(ctx, stop, largeWorkers, large, inTurn)
+		close(done)
+	}()
+	err := each(ctx, stop, fileWorkers, small, inTurn)
+	<-done
+	// The one that failed, not the one it stopped.
+	if err == nil || (IsCanceled(err) && largeErr != nil && !IsCanceled(largeErr)) {
+		err = largeErr
+	}
+	return err
 }
 
 // listRemote lists the tree under dir: its folders, each after the one it
@@ -302,7 +310,7 @@ func listRemote(ctx context.Context, c *sftp.Client, dir string) (dirs []string,
 		for i := range indexes {
 			indexes[i] = i
 		}
-		err := each(ctx, stop, fileWorkers, indexes, nil, func(i int) error {
+		err := each(ctx, stop, fileWorkers, indexes, func(i int) error {
 			infos, err := c.ReadDirContext(ctx, level[i])
 			if err != nil {
 				return err
@@ -430,7 +438,7 @@ func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, measured fu
 		levels[depth] = append(levels[depth], entry)
 	}
 	for _, level := range levels {
-		err := each(ctx, stop, fileWorkers, level, nil, func(entry uploadEntry) error {
+		err := each(ctx, stop, fileWorkers, level, func(entry uploadEntry) error {
 			if _, err := os.Stat(entry.src); err != nil {
 				return err
 			}
@@ -522,7 +530,10 @@ func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (
 			c.Remove(dst) // what was written is a part of the file
 		}
 	}()
-	if whole, err := writeSmall(in, out, fi, cnt); whole || err != nil {
+	if whole, moded, err := writeSmall(in, out, fi, cnt); whole || err != nil {
+		if err == nil && !moded {
+			defer c.Chmod(dst, fi.Mode().Perm()) // once closed, by its name
+		}
 		return err
 	}
 	if _, err = out.ReadFrom(&countingReader{r: in, size: fi.Size(), counter: cnt}); err != nil {
@@ -536,37 +547,36 @@ func uploadFile(c *sftp.Client, src, dst string, fi fs.FileInfo, cnt *counter) (
 // round trip: its bytes and its mode at once, the mode on the open file,
 // in place of a round trip for each. whole is false, with in back at its
 // start for the caller to send the file the long way, when it is not such
-// a file, or is no longer as long as fi says.
-func writeSmall(in *os.File, out *sftp.File, fi fs.FileInfo, cnt *counter) (whole bool, err error) {
+// a file, or is no longer as long as fi says. moded is false when the
+// server refused the mode on the open file, as some do that take it by
+// name.
+func writeSmall(in *os.File, out *sftp.File, fi fs.FileInfo, cnt *counter) (whole, moded bool, err error) {
 	size := fi.Size()
 	if !fi.Mode().IsRegular() || size > smallFile {
-		return false, nil
+		return false, false, nil
 	}
 	data := make([]byte, size+1)
 	n, err := io.ReadFull(in, data)
 	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
-		return false, err
+		return false, false, err
 	}
 	if int64(n) != size { // longer or shorter than it was
 		_, err := in.Seek(0, io.SeekStart)
-		return false, err
+		return false, false, err
 	}
 	if err = cnt.ctx.Err(); err != nil {
-		return false, err
+		return false, false, err
 	}
-	mode := make(chan struct{})
-	go func() {
-		out.Chmod(fi.Mode().Perm()) // best effort: some servers refuse it
-		close(mode)
-	}()
+	mode := make(chan error, 1)
+	go func() { mode <- out.Chmod(fi.Mode().Perm()) }()
 	if size > 0 {
 		_, err = out.WriteAt(data[:size], 0)
 	}
-	<-mode
+	moded = <-mode == nil
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	return true, cnt.add(n)
+	return true, moded, cnt.add(n)
 }
 
 // Download copies the remote file or directory src into the local
@@ -575,6 +585,7 @@ func writeSmall(in *os.File, out *sftp.File, fi fs.FileInfo, cnt *counter) (whol
 // many bytes it will fetch, once it has listed a directory's tree, whose
 // files then come several at once (fileWorkers).
 func Download(ctx context.Context, c *sftp.Client, src, dstDir string, measured func(int64), progress Progress) (string, error) {
+	src = path.Clean(src) // as the listing's paths are, which start with it
 	fi, err := c.Stat(src)
 	if err != nil {
 		return "", err
