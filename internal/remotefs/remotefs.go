@@ -18,6 +18,7 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/text/unicode/norm"
 )
 
 // NewClient starts SFTP on an SSH connection, with transfers that send and
@@ -240,6 +241,48 @@ send:
 	return ctx.Err()
 }
 
+// alike groups the items whose names, as name gives them, may be one file
+// where they go: on a file system that ignores case, as those of macOS and
+// Windows mostly do, or keeps accents in one form. The items of a group go
+// one after another, in order, so that the last replaces the others whole,
+// as when every file went one after another; at once, they would write
+// into the same file. Nearly every group is of one.
+func alike[T any](items []T, name func(T) string) [][]T {
+	groups := make([][]T, 0, len(items))
+	at := make(map[string]int, len(items))
+	for _, item := range items {
+		key := strings.ToLower(norm.NFC.String(name(item)))
+		i, ok := at[key]
+		if !ok {
+			i = len(groups)
+			at[key] = i
+			groups = append(groups, nil)
+		}
+		groups[i] = append(groups[i], item)
+	}
+	return groups
+}
+
+// eachFile is each for the files of a transfer, fileWorkers at once but
+// for those alike, which name tells, with size telling the large ones.
+func eachFile[T any](ctx context.Context, stop context.CancelFunc, files []T, name func(T) string, size func(T) int64, do func(T) error) error {
+	return each(ctx, stop, fileWorkers, alike(files, name),
+		func(group []T) bool {
+			return slices.ContainsFunc(group, func(f T) bool { return size(f) >= largeFile })
+		},
+		func(group []T) error {
+			for _, f := range group {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if err := do(f); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+}
+
 // listRemote lists the tree under dir: its folders, each after the one it
 // is in, and its regular files, those links point to included. Links to
 // directories are skipped to avoid recursion cycles. It reads a level of
@@ -397,8 +440,9 @@ func Upload(ctx context.Context, c *sftp.Client, src, dstDir string, measured fu
 			return err
 		}
 	}
-	return each(ctx, stop, fileWorkers, files,
-		func(entry uploadEntry) bool { return entry.info.Size() >= largeFile },
+	return eachFile(ctx, stop, files,
+		func(entry uploadEntry) string { return entry.dst },
+		func(entry uploadEntry) int64 { return entry.info.Size() },
 		func(entry uploadEntry) error { return uploadFile(c, entry.src, entry.dst, entry.info, cnt) })
 }
 
@@ -574,8 +618,9 @@ func Download(ctx context.Context, c *sftp.Client, src, dstDir string, measured 
 			return dst, err
 		}
 	}
-	return dst, each(ctx, stop, fileWorkers, files,
-		func(f remoteFile) bool { return f.info.Size() >= largeFile },
+	return dst, eachFile(ctx, stop, files,
+		func(f remoteFile) string { return f.path },
+		func(f remoteFile) int64 { return f.info.Size() },
 		func(f remoteFile) error {
 			target, err := local(f.path)
 			if err != nil {

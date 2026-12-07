@@ -9,6 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -316,5 +319,58 @@ func TestSmallFileMode(t *testing.T) {
 		if err != nil || fi.Mode().Perm() != mode {
 			t.Errorf("%s uploaded with mode %v, want %v (%v)", name, fi.Mode().Perm(), mode, err)
 		}
+	}
+}
+
+// Names that are one file where they go, as on a file system that
+// ignores case, go one after another: the last replaces the others whole.
+func TestAlike(t *testing.T) {
+	names := []string{"a/Foo.txt", "a/bar", "a/foo.txt", "b/foo.txt", "a/FOO.TXT", "caf\u00e9", "cafe\u0301"}
+	groups := alike(names, func(s string) string { return s })
+	want := [][]string{{"a/Foo.txt", "a/foo.txt", "a/FOO.TXT"}, {"a/bar"}, {"b/foo.txt"}, {"caf\u00e9", "cafe\u0301"}}
+	if len(groups) != len(want) {
+		t.Fatalf("groups %q, want %q", groups, want)
+	}
+	for i := range want {
+		if !slices.Equal(groups[i], want[i]) {
+			t.Errorf("group %d is %q, want %q", i, groups[i], want[i])
+		}
+	}
+
+	// The files of a group never run at once, and run in order.
+	var mu sync.Mutex
+	running := map[string]bool{}
+	var order []string
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	var files []string
+	for i := range 200 {
+		files = append(files, fmt.Sprintf("dir/File%d", i%20), fmt.Sprintf("dir/file%d", i%20))
+	}
+	err := eachFile(ctx, stop, files,
+		func(s string) string { return s },
+		func(string) int64 { return 0 },
+		func(s string) error {
+			key := strings.ToLower(s)
+			mu.Lock()
+			if running[key] {
+				t.Errorf("%s runs while another of its name does", s)
+			}
+			running[key] = true
+			if key == "dir/file7" {
+				order = append(order, s)
+			}
+			mu.Unlock()
+			time.Sleep(100 * time.Microsecond)
+			mu.Lock()
+			running[key] = false
+			mu.Unlock()
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(order) != 20 || order[0] != "dir/File7" || order[19] != "dir/file7" {
+		t.Errorf("order %q", order)
 	}
 }

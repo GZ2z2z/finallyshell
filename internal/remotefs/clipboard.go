@@ -84,8 +84,9 @@ func StageClipboardFiles(ctx context.Context, c *sftp.Client, srcs []string, dir
 		}
 	}
 	cnt := &counter{ctx: ctx, progress: progress}
-	err := each(ctx, stop, fileWorkers, files,
-		func(f staged) bool { return f.info.Size() >= largeFile },
+	err := eachFile(ctx, stop, files,
+		func(f staged) string { return f.dst },
+		func(f staged) int64 { return f.info.Size() },
 		func(f staged) error {
 			return stageClipboardConflict(downloadFile(c, f.src, f.dst, f.info, cnt, os.O_EXCL), f.src, f.dst)
 		})
