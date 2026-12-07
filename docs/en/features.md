@@ -1815,6 +1815,15 @@ With "Ask where to save each download" checked on the Transfers page, the
 download button always asks for the location first with the system's
 folder chooser.
 
+A folder's files are sent or fetched up to 64 at a time, so a folder of
+many small files takes about as long as its bytes, not a wait for the
+server's answer per file: 2,000 small files over a link with a 30 ms
+round trip take about 3 seconds each way. A file that fits one request
+(32 KB) takes three round trips, and files of 1 MB or more, which already
+move many chunks at once, go at most 4 at a time. The first file that
+fails stops the others and is the error shown. A downloaded folder
+includes its empty folders.
+
 To paste remote files or folders into a local file manager, select them
 in the file table and choose **Copy**, or press Cmd+C
 (Ctrl+C on Windows and Linux) with the table focused. Follow the copy
